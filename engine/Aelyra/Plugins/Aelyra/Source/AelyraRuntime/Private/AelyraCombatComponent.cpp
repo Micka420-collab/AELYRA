@@ -169,7 +169,7 @@ void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 	{
 		// L'endurance remonte à chaque pas : un point près suffit à la jauge et évite un envoi vingt fois par seconde.
 		AELYRA_SET(Endurance, FMath::FloorToFloat(float(Unit->endurance)));
-		AELYRA_SET(EnduranceMax, float(Realm->library.reference.rules.endurance_max));
+		AELYRA_SET(EnduranceMax, float(Unit->stats.endurance_max));
 		AELYRA_SET(Gauge, int32(Unit->gauge));
 		AELYRA_SET(GaugeMax, int32(Unit->stats.gauge_max));
 		const aelyra::Belt Worn = Realm->belt(Id);

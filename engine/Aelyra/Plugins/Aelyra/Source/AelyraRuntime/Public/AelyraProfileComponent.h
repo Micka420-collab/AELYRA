@@ -9,7 +9,7 @@
 
 class AAelyraBody;
 class UAelyraRealmSubsystem;
-namespace aelyra { struct Ability; struct Hero; struct Stats; struct StoryState; struct StoryWorld; }
+namespace aelyra { struct Ability; struct Build; struct Hero; struct Stats; struct StoryState; struct StoryWorld; }
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAelyraProfileSignature);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FAelyraReplySignature, const FString&, Verb, bool, bOk, const FString&, Why, FName, What);
@@ -27,6 +27,8 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraStack> Vault;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraWorn> Worn;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraRank> Ranks;
+	// L'arbre de l'école en main : un chiffre par point, dans l'ordre de `nodes` dans talents.json, sans les zéros de la fin.
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FString Talents;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Class;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Voie;               // Kwang, Yin ou Voyageur
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Lean;               // conviction
@@ -59,7 +61,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraReplySignature OnReply;
 
 	// Demande nommée au serveur : « use », « accept », « answer », « deposit », « withdraw », « equip », « unequip », « voie », « rank »,
-	// « mutate », « respec », « rise », « close », et à l'atelier « craft.make », « forge.undo », « forge.temper », « work.start », « work.play », « work.finish ».
+	// « mutate », « respec », « weave » (école, arbre entier), « rise », « close », et à l'atelier « craft.make », « forge.undo », « forge.temper », « work.start », « work.play », « work.finish ».
 	// La réponse arrive par OnReply, le nouvel état par OnChanged.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Request(const FString& Verb, const TArray<FString>& Args);
 
@@ -74,6 +76,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraQuestView> Journal() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraTopic> Talk() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraAbilityView> AbilityViews() const;
+	// Points gagnés et pas encore posés dans l'arbre. Qui les oublie reste nettement plus faible : à rappeler sur les écrans.
+	UFUNCTION(BlueprintPure, Category = "Aelyra") int32 FreeTalents() const;
+	// Ce que dirait le serveur de cet arbre, à ce niveau. Vide : il l'accepterait.
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") FString RefuseTalents(const FString& Pattern) const;
+	// Tout ce dont les règles tirent les chiffres de ce personnage, comme le serveur les tire : école, voie, niveau, équipement, rangs, mutations, arbre.
+	aelyra::Build Built() const;
 	// La technique telle que ce personnage la lance. Nul s'il ne la connaît pas. Ne pas garder : elle change avec l'équipement.
 	const aelyra::Ability* Known(FName Ability) const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") AAelyraBody* GetBody() const;

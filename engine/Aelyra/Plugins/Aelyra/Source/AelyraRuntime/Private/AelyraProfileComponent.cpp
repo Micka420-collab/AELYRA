@@ -16,6 +16,7 @@
 
 THIRD_PARTY_INCLUDES_START
 #include "aim/aim.h"
+#include "combat/talents.h"
 THIRD_PARTY_INCLUDES_END
 
 using namespace AelyraNative;
@@ -38,6 +39,7 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Vault, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Worn, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Ranks, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Talents, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Class, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Voie, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Lean, Mine);
@@ -163,6 +165,8 @@ void UAelyraProfileComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 				if (Rank) Rank->Mutation = ToName(Mutation.second);
 			}
 		AELYRA_SET(Ranks, MoveTemp(Known));
+		const auto Tree = Record.talents.find(Record.class_id);
+		AELYRA_SET(Talents, Tree == Record.talents.end() ? FString() : ToString(Tree->second));
 		AELYRA_SET(Class, ToName(Record.class_id));
 		AELYRA_SET(Voie, ToName(Record.story.voie));
 		AELYRA_SET(Lean, ToName(Record.story.lean));
@@ -435,25 +439,50 @@ TArray<FAelyraTopic> UAelyraProfileComponent::Talk() const
 	return Out;
 }
 
+aelyra::Build UAelyraProfileComponent::Built() const
+{
+	aelyra::Build Mine;
+	Mine.class_id = ToStd(Class);
+	if (const aelyra::Library* Data = FAelyraData::Get())
+		if (const auto Row = Data->voies.find(ToStd(Voie)); Row != Data->voies.end()) Mine.voie = Row->second;
+	Mine.level = Level;
+	for (const FAelyraWorn& Piece : Worn) Mine.gear[ToStd(Piece.Slot)] = ToStd(Piece.Item);
+	for (const FAelyraRank& Rank : Ranks)
+	{
+		Mine.ranks[ToStd(Rank.Ability)] = Rank.Rank;
+		if (!Rank.Mutation.IsNone()) Mine.mutations[ToStd(Rank.Ability)] = ToStd(Rank.Mutation);
+	}
+	Mine.talents = ToStd(Talents);
+	return Mine;
+}
+
+int32 UAelyraProfileComponent::FreeTalents() const
+{
+	const aelyra::Library* Data = FAelyraData::Get();
+	if (!Data || Revision == 0) return 0;
+	int32 Spent = 0;
+	for (const TCHAR Letter : Talents) Spent += Letter - TEXT('0');
+	return Data->reference.trame->points(Level) - Spent;
+}
+
+FString UAelyraProfileComponent::RefuseTalents(const FString& Pattern) const
+{
+	const aelyra::Library* Data = FAelyraData::Get();
+	const aelyra::Trame::Tree* Tree = Data ? Data->reference.trame->tree(ToStd(Class)) : nullptr;
+	std::vector<int> Taken;
+	std::string Why;
+	if (!Tree) return TEXT("Aucun arbre pour cette école");
+	return Data->reference.trame->decode(*Tree, ToStd(Pattern), Taken, Why) && Data->reference.trame->check(*Tree, Level, Taken, Why) ? FString() : ToString(Why);
+}
+
 bool UAelyraProfileComponent::Figure() const
 {
 	const aelyra::Library* Data = FAelyraData::Get();
 	if (!Data || Revision == 0) return false;
 	if (SkillsRevision == Revision && Skills) return true;
-	// Même calcul que le serveur : rangs, mutations et équipement compris.
-	aelyra::Build Build;
-	Build.class_id = ToStd(Class);
-	if (const auto Row = Data->voies.find(ToStd(Voie)); Row != Data->voies.end()) Build.voie = Row->second;
-	Build.level = Level;
-	for (const FAelyraWorn& Piece : Worn) Build.gear[ToStd(Piece.Slot)] = ToStd(Piece.Item);
-	for (const FAelyraRank& Rank : Ranks)
-	{
-		Build.ranks[ToStd(Rank.Ability)] = Rank.Rank;
-		if (!Rank.Mutation.IsNone()) Build.mutations[ToStd(Rank.Ability)] = ToStd(Rank.Mutation);
-	}
 	TSharedPtr<aelyra::Stats> Fresh = MakeShared<aelyra::Stats>();
 	std::string Why;
-	if (!Data->reference.character(Build, *Fresh, Why)) return false;
+	if (!Data->reference.character(Built(), *Fresh, Why)) return false;
 	Skills = Fresh;
 	SkillsRevision = Revision;
 	return true;

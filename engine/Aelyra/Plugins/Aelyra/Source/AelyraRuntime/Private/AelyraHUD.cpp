@@ -85,7 +85,9 @@ void AAelyraHUD::DrawHUD()
 
 	float Y = 28;
 	const FString Learned = Profile->PointsNext ? FString::Printf(TEXT(" (%d / %d)"), Profile->Points, Profile->PointsNext) : FString();
-	Line(FString::Printf(TEXT("%s   niveau %d%s   %lld or"), *Body->Title().ToString(), Profile->Level, *Learned, Profile->Gold), 24, Y, Gilt);
+	const int32 Loose = Profile->FreeTalents();
+	const FString Unsewn = Loose > 0 ? FString::Printf(TEXT("   %d point%s à coudre"), Loose, Loose > 1 ? TEXT("s") : TEXT("")) : FString();
+	Line(FString::Printf(TEXT("%s   niveau %d%s   %lld or%s"), *Body->Title().ToString(), Profile->Level, *Learned, Profile->Gold, *Unsewn), 24, Y, Gilt);
 	for (const FAelyraQuestView& Quest : Profile->Journal())
 	{
 		if (Quest.Status != EAelyraQuestStatus::Active) continue;
