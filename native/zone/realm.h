@@ -235,6 +235,7 @@ public:
     const Hero* hero(Id id) const;
     const Beast* beast(Id id) const;
     const Record* record(const std::string& key) const;
+    const std::map<std::string, Record>& records() const { return records_; }  // présents et absents
     Belt belt(Id hero) const;
     const std::map<Id, Body>& bodies() const { return bodies_; }
     const std::map<std::string, Fixture>& fixtures() const { return fixtures_; }

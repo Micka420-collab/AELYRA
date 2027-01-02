@@ -210,7 +210,8 @@ bool UAelyraRealmSubsystem::Join(AAelyraBody* Body, const FAelyraSheet& Sheet, U
 	if (!GetDefault<UAelyraSettings>()->Place.IsNone()) Teleport(Body, Shrine);
 	std::string Reason;
 	Realm->shrine = ToSpot(Shrine);
-	const aelyra::Id Id = Realm->join({ToStd(Sheet.Key), ToStd(Sheet.Name), ToStd(Sheet.Class), ToStd(Sheet.Voie), Sheet.Level}, ToSpot(Body->Feet()), true, Reason);
+	const aelyra::Id Id = Realm->join({ToStd(Sheet.Key), ToStd(Sheet.Name), ToStd(Sheet.Class), ToStd(Sheet.Voie), Sheet.Level, ToStd(Sheet.Hero),
+		std::string(reinterpret_cast<const char*>(Sheet.Look.GetData()), size_t(Sheet.Look.Num()))}, ToSpot(Body->Feet()), true, Reason);
 	if (!Id) { Why = ToString(Reason); return false; }
 	Body->GetCombat()->SetId(Id);
 	Bodies.Add(Id, Body);

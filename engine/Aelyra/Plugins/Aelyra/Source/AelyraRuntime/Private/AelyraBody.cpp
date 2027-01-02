@@ -66,22 +66,26 @@ void AAelyraBody::Dressed()
 	if (bModel && !Skin->GetAnimClass() && Skin->GetAnimationMode() == EAnimationMode::AnimationBlueprint && GetNetMode() != NM_DedicatedServer) Skin->SetAnimInstanceClass(UAelyraAnimInstance::StaticClass());
 }
 
+FName AAelyraBody::Shape() const { return Combat->Kind; }
+
 void AAelyraBody::Outfit()
 {
-	if (GetNetMode() == NM_DedicatedServer || Combat->Kind.IsNone() || Worn == Combat->Kind) return;
-	Worn = Combat->Kind;
+	const FName Form = Shape(), School = Combat->Kind;
+	if (GetNetMode() == NM_DedicatedServer || Form.IsNone() || School.IsNone() || (Form == Shown && School == Worn)) return;
+	Shown = Form;
+	Worn = School;
 	const UAelyraSettings* Choices = GetDefault<UAelyraSettings>();
 	TSoftObjectPtr<USkeletalMesh> Model;
-	if (bLent || !GetMesh()->GetSkeletalMeshAsset()) Model = Choices->Models.FindRef(Worn);
+	if (bLent || !GetMesh()->GetSkeletalMeshAsset()) Model = Choices->Models.FindRef(Form);
 	const TSoftObjectPtr<UStaticMesh> Weapon = Choices->Weapons.FindRef(Worn);
 	TArray<FSoftObjectPath> Paths;
 	if (!Model.IsNull() && !Model.Get()) Paths.Add(Model.ToSoftObjectPath());
 	if (!Weapon.IsNull() && !Weapon.Get()) Paths.Add(Weapon.ToSoftObjectPath());
 	if (Paths.IsEmpty()) return Equip(Model.Get(), Weapon.Get());
-	UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateWeakLambda(this, [this, Model, Weapon, Asked = Worn]()
+	UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateWeakLambda(this, [this, Model, Weapon, Form, School]()
 	{
-		if (Asked != Worn) return;  // il a changé d'école entre-temps
-		if ((!Model.IsNull() && !Model.Get()) || (!Weapon.IsNull() && !Weapon.Get())) UE_LOG(LogAelyra, Warning, TEXT("Modèle ou arme introuvable pour « %s » : %s %s"), *Worn.ToString(), *Model.ToString(), *Weapon.ToString());
+		if (Form != Shown || School != Worn) return;  // il a changé entre-temps
+		if ((!Model.IsNull() && !Model.Get()) || (!Weapon.IsNull() && !Weapon.Get())) UE_LOG(LogAelyra, Warning, TEXT("Modèle ou arme introuvable pour « %s » : %s %s"), *Form.ToString(), *Model.ToString(), *Weapon.ToString());
 		Equip(Model.Get(), Weapon.Get());
 	}));
 }

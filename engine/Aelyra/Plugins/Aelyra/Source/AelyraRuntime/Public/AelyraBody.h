@@ -40,15 +40,18 @@ protected:
 	virtual void BeginPlay() override;
 	virtual bool CanJumpWhileFalling() const override;
 	UFUNCTION() void Settle();
+	// Demande le modèle de son corps et l'arme de son école, sans arrêter l'image.
+	UFUNCTION() void Outfit();
+	// Corps à montrer : l'espèce d'une créature, le héros d'un joueur.
+	virtual FName Shape() const;
 
 private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Held;  // l'arme de son école, si les réglages en donnent une
-	FName Worn;                           // école dont il porte le modèle et l'arme, ou qu'il attend
+	FName Worn, Shown;                    // école dont il porte l'arme, corps dont il porte le modèle, ou qu'il attend
 	bool bLent = false;                   // modèle pris dans les réglages, pas dans un Blueprint
 	FTimerHandle Fall;
 	FName Solid;                          // collisions du modèle avant la chute
 	bool bFallen = false;
-	UFUNCTION() void Outfit();            // demande le modèle et l'arme de son école, sans arrêter l'image
 	void Equip(USkeletalMesh* Model, UStaticMesh* Weapon);
 	void Grip(bool bHand);                // l'arme suit sa fiche ou, quand le corps tombe, la main qui la tenait
 	void Collapse();                      // le corps vaincu suit son poids, chez ceux qui le voient seulement

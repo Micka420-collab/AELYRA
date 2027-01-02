@@ -730,4 +730,86 @@ bool FAelyraRateTest::RunTest(const FString&)
 	}
 	return !HasAnyErrors();
 }
+
+// Choisir son héros, sa voie et son nom avant de recevoir un corps, puis garder ce corps quand l'arme change d'école.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraEnterTest, "Aelyra.Reseau.Entrer", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraEnterTest::RunTest(const FString&)
+{
+	const TGuardValue<bool> Asks(GetMutableDefault<AAelyraGameMode>()->bChoose, true);
+	UE::Net::FScopedTestSettings Settings;
+	UE::Net::FTestWorlds Worlds(Map, Mode);
+	Worlds.SetTickInSeconds(1.f / 60);
+	if (!TestTrue(TEXT("deux clients se connectent"), Worlds.CreateAndConnectClient() && Worlds.CreateAndConnectClient())) return false;
+	auto Mine = [&](int32 Row) { return Cast<AAelyraPlayerController>(Worlds.Clients[Row].GetWorld()->GetFirstPlayerController()); };
+	auto Theirs = [&](int32 Row) { return Cast<AAelyraPlayerController>(Worlds.GetServerPlayerControllerOfClient(uint32(Row))); };
+	if (!TestTrue(TEXT("chacun sait qu'il doit choisir"), Worlds.TickAllUntil([&] { return Mine(0) && Mine(1) && Mine(0)->GetProfile()->bChoosing && Mine(1)->GetProfile()->bChoosing; }, 1.f / 60, 600))) return false;
+	AAelyraPlayerController* Player = Theirs(0);
+	AAelyraGameMode* Rules = Worlds.Server.GetWorld()->GetAuthGameMode<AAelyraGameMode>();
+	const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(Worlds.Server.GetWorld());
+	if (!TestTrue(TEXT("le serveur les attend"), Player && Theirs(1) && Rules && Zone && Zone->GetRealm())) return false;
+
+	// Sans corps, pas moyen de forcer l'entrée, ni de regarder ailleurs, ni par les yeux d'un autre.
+	Mine(0)->ServerRestartPlayer();
+	Mine(0)->ServerSetSpectatorLocation(FVector(90000, 0, 0), FRotator::ZeroRotator);
+	Mine(0)->ServerViewNextPlayer();
+	Worlds.TickAll(20);
+	FVector Eyes;
+	FRotator Turn;
+	Player->GetPlayerViewPoint(Eyes, Turn);
+	TestTrue(TEXT("pas de corps sans choix"), !Player->GetPawn() && !Theirs(1)->GetPawn());
+	TestTrue(*FString::Printf(TEXT("le serveur ne regarde pas où il prétend être (%s)"), *Eyes.ToCompactString()), Eyes.Size() < 50000);
+	TestFalse(TEXT("ni par les yeux d'un autre"), Rules->CanSpectate(Player, Theirs(1)->PlayerState));
+
+	FString Why;
+	FName What;
+	auto Try = [&](AAelyraPlayerController* Who, FName Founder, FName Voie, const FString& Name, const TArray<uint8>& Look = {})
+	{
+		Worlds.TickAll(30);  // une demi-seconde : au-delà du délai entre deux essais
+		Why.Reset();
+		What = NAME_None;
+		return Rules->Admit(Who, Founder, Voie, Name, Look, Why, What);
+	};
+	struct FRefusal { FName Founder, Voie; FString Name; TArray<uint8> Look; FName Code; };
+	const FRefusal Refusals[] = {{TEXT("dragon"), TEXT("Yin"), TEXT("Ilane"), {}, TEXT("class")}, {NAME_None, TEXT("Yin"), TEXT("Ilane"), {}, TEXT("class")}, {TEXT("bow"), TEXT("neige"), TEXT("Ilane"), {}, TEXT("voie")},
+		{TEXT("bow"), TEXT("Yin"), TEXT("Ilane"), {1, 2, 3}, TEXT("look")}, {TEXT("bow"), TEXT("Yin"), TEXT(" a "), {}, TEXT("short")}, {TEXT("bow"), TEXT("Yin"), FString::ChrN(21, TEXT('a')), {}, TEXT("long")},
+		{TEXT("bow"), TEXT("Yin"), FString(TEXT("Ila")) + TCHAR(0x202E) + TEXT("ne"), {}, TEXT("letters")}, {TEXT("bow"), TEXT("Yin"), TEXT("relisène"), {}, TEXT("reserved")}};
+	for (const FRefusal& Row : Refusals)
+		TestTrue(*FString::Printf(TEXT("refusé, code %s, reçu %s : %s"), *Row.Code.ToString(), *What.ToString(), *Why), !Try(Player, Row.Founder, Row.Voie, Row.Name, Row.Look) && What == Row.Code && !Why.IsEmpty() && !Player->GetPawn() && Player->GetProfile()->bChoosing);
+	TestTrue(TEXT("deux essais coup sur coup : le second attend"), !Rules->Admit(Player, TEXT("bow"), TEXT("Yin"), TEXT("Ilane"), {}, Why, What) && What == TEXT("slow"));
+
+	// Le choix, tel qu'un client l'envoie.
+	Worlds.TickAll(30);
+	Mine(0)->GetProfile()->Enter(TEXT("bow"), TEXT("Yin"), TEXT("  ilane  d\u2019Oréa "), {});
+	const bool bIn = Worlds.TickAllUntil([&]
+	{
+		const AAelyraCharacter* Body = Cast<AAelyraCharacter>(Mine(0)->GetPawn());
+		return Body && Body->GetCombat()->Id && !Body->Guise.School.IsNone() && !Mine(0)->GetProfile()->bChoosing;
+	}, 1.f / 60, 600);
+	AAelyraCharacter* Body = Cast<AAelyraCharacter>(Player->GetPawn());
+	if (!TestTrue(TEXT("il entre"), bIn && Body)) return false;
+	const FAelyraGuise& Shown = Cast<AAelyraCharacter>(Mine(0)->GetPawn())->Guise;
+	TestTrue(TEXT("avec le héros et l'école choisis"), Shown.Hero == TEXT("bow") && Shown.School == TEXT("bow") && Shown.Look.IsEmpty());
+	TestEqual(TEXT("sous un nom mis au propre"), Player->PlayerState->GetPlayerName(), FString(TEXT("Ilane d'Oréa")));
+	TestTrue(TEXT("et sur sa voie"), Worlds.TickAllUntil([&] { return Mine(0)->GetProfile()->Voie == TEXT("Yin"); }, 1.f / 60, 120));
+	TestTrue(TEXT("on n'entre pas deux fois"), !Try(Player, TEXT("axe"), TEXT("Kwang"), TEXT("Autre")) && What == TEXT("busy"));
+	TestTrue(TEXT("un nom trop proche est pris"), !Try(Theirs(1), TEXT("axe"), TEXT("Kwang"), TEXT("llane d'Oréa")) && What == TEXT("taken"));
+	TestTrue(*FString::Printf(TEXT("l'autre entre (%s)"), *Why), Try(Theirs(1), TEXT("axe"), TEXT("Kwang"), TEXT("Sorane")));
+
+	// L'arme change d'école, le corps reste. L'autre joueur voit les deux ensemble.
+	const aelyra::Library* Data = FAelyraData::Get();
+	aelyra::Realm* Realm = const_cast<aelyra::Realm*>(Zone->GetRealm());
+	const std::string& Staff = Data->starters.at("staff").at("weapon");
+	std::string Error;
+	TestTrue(TEXT("un bâton dans le sac"), Realm->ledger.apply({{"", Realm->hero(Body->GetCombat()->Id)->record->bag(), Staff, 1, "essai"}}, Error));
+	Mine(0)->GetProfile()->Request(TEXT("equip"), {AelyraNative::ToString(Staff)});
+	const uint32 Id = Body->GetCombat()->Id;
+	auto Seen = [&]() -> const AAelyraCharacter*
+	{
+		for (TActorIterator<AAelyraCharacter> It(Worlds.Clients[1].GetWorld()); It; ++It) if (It->GetCombat()->Id == Id) return *It;
+		return nullptr;
+	};
+	TestTrue(TEXT("l'école suit l'arme, chez l'autre aussi"), Worlds.TickAllUntil([&] { return Seen() && Seen()->Guise.School == TEXT("staff"); }, 1.f / 60, 300));
+	TestTrue(TEXT("le héros reste le même"), Body->Guise.Hero == TEXT("bow") && Seen() && Seen()->Guise.Hero == TEXT("bow") && Seen()->Shape() == TEXT("bow"));
+	return !HasAnyErrors();
+}
 #endif

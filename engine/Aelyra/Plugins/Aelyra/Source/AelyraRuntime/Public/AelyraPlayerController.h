@@ -51,6 +51,7 @@ public:
 	virtual void PostInitializeComponents() override;
 	virtual void SpawnPlayerCameraManager() override;
 	virtual void ServerCamera_Implementation(FName NewMode) override;
+	virtual void ServerSetSpectatorLocation_Implementation(FVector NewLoc, FRotator NewRot) override;
 	virtual bool InputKey(const FInputKeyEventArgs& Params) override;
 
 protected:

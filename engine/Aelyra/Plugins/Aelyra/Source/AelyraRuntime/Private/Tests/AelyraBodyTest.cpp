@@ -108,8 +108,8 @@ namespace
 	};
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraGroundTest, "Aelyra.Terrain", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FAelyraGroundTest::RunTest(const FString&)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraTerrainTest, "Aelyra.Terrain", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraTerrainTest::RunTest(const FString&)
 {
 	FStage Scene;
 	if (!Scene.Open(*this)) return false;

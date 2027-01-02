@@ -52,6 +52,9 @@ void AAelyraPlayerController::SpawnPlayerCameraManager()
 // autres ne servent ici.
 void AAelyraPlayerController::ServerCamera_Implementation(FName) {}
 
+// Sans corps, un client dit lui-même d'où il regarde, et le serveur lui enverrait tout ce qui s'y passe : il reste où il entrera.
+void AAelyraPlayerController::ServerSetSpectatorLocation_Implementation(FVector, FRotator) { Super::ServerSetSpectatorLocation_Implementation(GetSpawnLocation(), FRotator::ZeroRotator); }
+
 void AAelyraPlayerController::AcknowledgePossession(APawn* Body)
 {
 	Super::AcknowledgePossession(Body);

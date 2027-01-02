@@ -47,6 +47,18 @@ bool FAelyraDataTest::RunTest(const FString&)
 	for (const FNames& Pair : Apart) TestFalse(*FString::Printf(TEXT("%s et %s se distinguent"), Pair.One, Pair.Other), AAelyraGameMode::LooksLike(Pair.One, Pair.Other));
 	TestEqual(TEXT("vingt lettres au plus"), AAelyraGameMode::CleanName(FString::ChrN(300, TEXT('a'))).Len(), 20);
 	TestTrue(TEXT("rien de montrable"), AAelyraGameMode::CleanName(TEXT("\t   ")).IsEmpty());
+	// Le nom choisi à l'accueil : mis au propre ou refusé, jamais changé en silence.
+	struct FWanted { const TCHAR *Name, *Code, *Clean; };
+	const FWanted Choices[] = {{TEXT("  maëlys  d\u2019oréa "), TEXT(""), TEXT("Maëlys d'oréa")}, {TEXT("\u00E9lian"), TEXT(""), TEXT("\u00C9lian")}, {TEXT("\u017Eora"), TEXT(""), TEXT("\u017Dora")}, {TEXT("\u00FFann"), TEXT(""), TEXT("\u0178ann")},
+		{TEXT("\u00F0arion"), TEXT(""), TEXT("\u0110arion")}, {TEXT("Ab3c"), TEXT(""), TEXT("Ab3c")}, {TEXT("ab"), TEXT("short"), nullptr}, {TEXT("    a   "), TEXT("short"), nullptr}, {TEXT("abcdefghijklmnopqrstu"), TEXT("long"), nullptr},
+		{TEXT("3abc"), TEXT("letters"), nullptr}, {TEXT("ab12"), TEXT("letters"), nullptr}, {TEXT("abc-"), TEXT("letters"), nullptr}, {TEXT("ab -cd"), TEXT("letters"), nullptr}, {TEXT("'abc"), TEXT("letters"), nullptr}, {TEXT("a\u200Bbcd"), TEXT("letters"), nullptr},
+		{TEXT("e\u0301lian"), TEXT("letters"), nullptr}, {TEXT("\u041Cicka"), TEXT("letters"), nullptr}, {TEXT("ab\tcd"), TEXT("letters"), nullptr}};
+	for (const FWanted& Row : Choices)
+	{
+		FString Clean;
+		const FName Code = AAelyraGameMode::CheckName(Row.Name, Clean);
+		TestTrue(*FString::Printf(TEXT("nom choisi « %s » : code %s, devenu « %s »"), Row.Name, *Code.ToString(), *Clean), Code == FName(Row.Code) && (!Row.Clean || Clean.Equals(Row.Clean)));
+	}
 	return !HasAnyErrors();
 }
 

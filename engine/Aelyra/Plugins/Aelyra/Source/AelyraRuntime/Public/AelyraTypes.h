@@ -327,6 +327,18 @@ struct FAelyraFocus
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TObjectPtr<AActor> Actor;
 };
 
+// Un personnage tel que tous le voient. Le héros est le corps, choisi une fois pour toutes ; l'école suit son arme ; l'apparence est
+// une suite d'octets que design/data/looks.json explique.
+USTRUCT(BlueprintType)
+struct FAelyraGuise
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Hero;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName School;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TArray<uint8> Look;
+	bool operator==(const FAelyraGuise& Other) const { return Hero == Other.Hero && School == Other.School && Look == Other.Look; }
+};
+
 // Ce que le serveur sait d'un joueur avant son entrée. Jamais rempli par le client, hors essais.
 USTRUCT(BlueprintType)
 struct FAelyraSheet
@@ -337,4 +349,6 @@ struct FAelyraSheet
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") FName Class = TEXT("axe");
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") FName Voie = TEXT("Kwang");
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") int32 Level = 1;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") FName Hero;         // le corps ; vide, celui de sa classe de départ
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") TArray<uint8> Look;  // vide : le héros d'origine
 };

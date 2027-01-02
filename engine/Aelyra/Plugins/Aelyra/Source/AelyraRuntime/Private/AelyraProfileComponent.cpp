@@ -3,9 +3,11 @@
 #include "AelyraBody.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraData.h"
+#include "AelyraGameMode.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraNative.h"
 #include "AelyraRealmSubsystem.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Net/Core/PushModel/PushModel.h"
 #include "Net/UnrealNetwork.h"
@@ -48,6 +50,7 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, With, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Subjects, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Revision, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, bChoosing, Mine);
 }
 
 #define AELYRA_SET(Name, Value) \
@@ -181,6 +184,31 @@ void UAelyraProfileComponent::ServerRequest_Implementation(const FString& Verb, 
 	if (!Zone) return;
 	const FAelyraReply Reply = Zone->Request(GetBody(), Verb, Args);
 	ClientReply(Verb, Reply.bOk, Reply.Why, Reply.What);
+}
+
+void UAelyraProfileComponent::Enter(FName Founder, FName ChosenVoie, const FString& Name, const TArray<uint8>& Look) { ServerEnter(Founder.ToString(), ChosenVoie.ToString(), Name, Look); }
+
+bool UAelyraProfileComponent::ServerEnter_Validate(const FString& Founder, const FString& ChosenVoie, const FString& Name, const TArray<uint8>& Look)
+{
+	return Founder.Len() <= 32 && ChosenVoie.Len() <= 32 && Name.Len() <= 128 && Look.Num() <= int32(aelyra::kLookBytes);
+}
+
+void UAelyraProfileComponent::ServerEnter_Implementation(const FString& Founder, const FString& ChosenVoie, const FString& Name, const TArray<uint8>& Look)
+{
+	AAelyraGameMode* Game = GetWorld()->GetAuthGameMode<AAelyraGameMode>();
+	FString Why;
+	FName What;
+	// Un mot inconnu reste un texte : en faire un FName remplirait pour toujours la mémoire du serveur.
+	const FName Body(*Founder, FNAME_Find), Path(*ChosenVoie, FNAME_Find);
+	const bool bOk = Game && Game->Admit(Cast<APlayerController>(GetOwner()), Body, Path, Name, Look, Why, What);
+	Answer(TEXT("enter"), bOk, Why, What);
+}
+
+void UAelyraProfileComponent::SetChoosing(bool bNow)
+{
+	if (bChoosing == bNow) return;
+	AELYRA_SET(bChoosing, bool(bNow));
+	if (IsLocal()) OnRep_Revision();
 }
 
 void UAelyraProfileComponent::ClientReply_Implementation(const FString& Verb, bool bOk, const FString& Why, FName What) { OnReply.Broadcast(Verb, bOk, Why, What); }

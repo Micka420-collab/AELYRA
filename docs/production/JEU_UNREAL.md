@@ -54,6 +54,17 @@ Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas s
 - **Objets d'une carte** : poser `UAelyraInteractableComponent` sur un acteur dont la case Replicates est cochée, ou lister le lieu dans `design/data/places.json`.
 - **Écrans** : `UAelyraProfileComponent` (sac, or, quêtes, dialogue) et `UAelyraCombatComponent` (vie, endurance, recharges). L'écran d'essai `AAelyraHUD` est fait pour être remplacé.
 
+## Entrer en jeu
+
+Un personnage a un **héros** et une **école**. Le héros (`blade`, `axe`, `staff`, `necromancer`, `bow`) est son corps, choisi une seule fois ; l'école suit l'arme portée et change en jeu, hors combat. Le modèle suit le héros, l'arme suit l'école.
+
+- **Choisir** : avec `bChoose=True` dans `DefaultGame.ini`, section `[/Script/AelyraRuntime.AelyraGameMode]`, un joueur n'a pas de corps tant que `UAelyraProfileComponent::bChoosing` est vrai. L'écran d'accueil appelle `Enter(héros, voie, nom, apparence)` et reçoit la réponse par `OnReply`, verbe `enter`, avec une phrase à montrer et un code. Sans ce réglage, tous entrent avec la fiche d'essai. Hors d'un jeu livré, `?Class=` dans l'adresse passe le choix.
+- **Le nom** est mis au propre (espaces, apostrophe, première majuscule) ou refusé : trop court, trop long, signes, déjà porté dans l'histoire, pris ou trop proche d'un autre. Le serveur ne change jamais un nom en silence.
+- **Revenir** : un personnage que la zone connaît déjà revient tel qu'il était, quoi qu'on demande.
+- **Se montrer** : `AAelyraCharacter::Guise` réunit héros, école et apparence chez tous ceux qui voient le personnage. `OnLook` sonne une fois par changement, les trois ensemble. Tant que la table des apparences n'est pas dans le dépôt, seule l'apparence d'origine est acceptée.
+- **Attendre ne montre rien** : sans corps, un joueur ne peut ni se dire ailleurs, ni regarder par les yeux d'un autre.
+- **Changer de zone** : `Realm::depart` retire un personnage déjà sorti, avec sa fiche, ses quêtes, son sac, son coffre, son or et ses recharges ; `Realm::settle` l'installe dans l'autre zone. Il n'existe jamais en double, et un refus le laisse entier entre les mains de l'hôte.
+
 ## Le corps
 
 Le squelette est celui du mannequin d'Unreal, 89 os ; les héros d'AELYRA auront le même. Le calcul est en C++ sans moteur, essayé hors d'Unreal, puis posé sur les os par `UAelyraAnimInstance`.
@@ -64,7 +75,7 @@ Le squelette est celui du mannequin d'Unreal, 89 os ; les héros d'AELYRA auront
 - **Le poids** : le corps penche en freinant et en tournant, plie à l'atterrissage, recule sous un coup selon sa force et son sens. Cela ne se voit que sur le corps : la position, les touches et les dégâts n'en dépendent jamais.
 - **Rien ne traverse le corps** : les poignets s'écartent des jambes, du buste et de la tête, puis la main tourne pour que l'arme passe à côté. Il reste moins de 3 cm d'arme et de 1 cm de bras, mesurés sur toutes les techniques, à l'arrêt et en marchant.
 - **La mort** : après `FallAfter`, le corps tombe sous la physique d'Unreal, chez chaque joueur seulement ; il se relève en un fondu. La place du personnage pour le serveur ne change pas.
-- **Le modèle et l'arme** de chaque école se choisissent dans Paramètres du projet > Jeu > AELYRA, `Models` et `Weapons`, sans Blueprint : `Models=(("blade", "/Game/….…"),("axe", "/Game/….…"))`. Ils se chargent sans arrêter l'image. L'arme suit l'os `WeaponBone`, Z vers la pointe et X vers le tranchant ; quand le corps tombe, elle reste dans la main. Un jeu empaqueté ne prend que ce que la cuisson connaît : ajouter leurs dossiers à `DirectoriesToAlwaysCook`.
+- **Le modèle** de chaque héros et **l'arme** de chaque école se choisissent dans Paramètres du projet > Jeu > AELYRA, `Models` et `Weapons`, sans Blueprint : `Models=(("blade", "/Game/….…"),("axe", "/Game/….…"))`. Ils se chargent sans arrêter l'image. L'arme suit l'os `WeaponBone`, Z vers la pointe et X vers le tranchant ; quand le corps tombe, elle reste dans la main. Un jeu empaqueté ne prend que ce que la cuisson connaît : ajouter leurs dossiers à `DirectoriesToAlwaysCook`.
 
 Le joueur n'attend jamais le corps : le calcul regarde ce que le jeu a décidé et le montre.
 
@@ -93,7 +104,7 @@ python -m unittest discover -s tests/story -t .
 
 `.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), `body_test`, `gesture_test` et `performer_test` (pieds, pentes, escaliers, gestes, ce qui traverse le corps), `aim_test` et `beats_test` (visée, suite des gestes), `techniques_test` (les quarante techniques, à chaque rang et avec chaque mutation, mesurées contre les données ; les quinze départs ; la touche pressée en avance ; les gestes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
 
-Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent. `Aelyra.Terrain` monte et descend pentes et escaliers, saute et esquive ; `Aelyra.Corps` joue chaque technique sur le mannequin du tutoriel d'Unreal et compare les os au calcul. Le sol d'essai a deux pentes, un escalier et un bloc.
+Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent. `Aelyra.Terrain` monte et descend pentes et escaliers, saute et esquive ; `Aelyra.Reseau.Entrer` choisit un héros, essaie tous les refus et change d'école ; `Aelyra.Corps` joue chaque technique sur le mannequin du tutoriel d'Unreal et compare les os au calcul. Le sol d'essai a deux pentes, un escalier et un bloc.
 
 Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` copie le plugin avec ses règles et ses données. L'outil refuse d'écraser une copie modifiée sur place. Si la copie est coupée en route, par un disque plein ou un fichier que tient Unreal, la même commande la reprend. Le plugin porte son propre `.gitattributes` : sans lui, Git pourrait changer les fins de ligne et l'outil croirait la copie modifiée.
 
