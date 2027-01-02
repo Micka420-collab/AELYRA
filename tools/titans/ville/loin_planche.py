@@ -20,9 +20,9 @@ BANDES = {n: k for k, n in enumerate(("muraille", "pierre", "crepi", "colombage"
 SOLS = {n: k for k, n in enumerate(("pave", "mousse", "terre", "erable", "erable_or", "pin", "liane", "toile"))}
 LUMIERES = {n: k for k, n in enumerate(("carreaux", "vantaux", "haute", "verriere", "cadran", "cadran_nu", "lanterne", "laiton"))}
 TEINTES = {"pierre": ("#A79B86", "#9C937F", "#B3A68E", "#8F8A7E", "#A89478", "#979084", "#B8AD97", "#8A8272"),
-           "crepi": ("#CFC3A8", "#C9B48C", "#B9B2A4", "#C7A98C", "#AFB0A8", "#B5B196", "#D6CDB8", "#BFAE90"),
-           "colombage": ("#CDC1A6", "#C4AE88", "#BDB5A5", "#C2A488", "#B2B2A8", "#D2C8B2", "#BBAA8C", "#B0AB93"),
-           "ardoise": ("#4A5662", "#545F69", "#424E59", "#585D63", "#4A5A61", "#3D4752", "#5E656A", "#4D5653"),
+           "crepi": ("#B9AE95", "#B5A17C", "#A59E91", "#B2967B", "#8F9088", "#A19D85", "#BFB6A2", "#AB9B7F"),
+           "colombage": ("#BBAF96", "#B39E7A", "#ABA395", "#B0947A", "#A1A198", "#BEB4A0", "#AA9A7E", "#9F9A84"),
+           "ardoise": ("#4A535C", "#555D64", "#434C55", "#5A5C5F", "#4C565A", "#3F474F", "#62666A", "#4F5552"),
            "bois": ("#5B4331", "#4A372A", "#6A5038", "#3F3028", "#705A44", "#57493C", "#64452F", "#4D4238")}
 
 
@@ -197,7 +197,8 @@ def construire() -> dict:
             c = np.clip(c * (1 + 0.36 * np.clip(g, -1.5, 1.6))[..., None] + np.maximum(g, 0)[..., None] * (0.03, 0.015, 0.0), 0, 1)
         BC[lin(6), s], N[lin(6), s], ORM[lin(6), s] = c, na, oa
     # 7 lumières
-    N[lin(7)], ORM[lin(7)] = (0.5, 0.5, 1.0), (1.0, 0.22, 0.0)
+    N[lin(7)], ORM[lin(7)] = (0.5, 0.5, 1.0), (1.0, 0.30, 0.0)
+    grilles = {"carreaux": (6, 8), "vantaux": (6, 6), "haute": (4, 12), "verriere": (16, 10), "lanterne": (4, 4)}
     dessins = {"carreaux": _vitrage(h, h, 3, 4, False, graine=3), "vantaux": _vitrage(h, h, 2, 3, False, (255, 178, 96), 5), "haute": _vitrage(h, h, 2, 6, True, (255, 196, 124), 7),
                "verriere": _vitrage(h, h, 8, 5, False, (255, 200, 130), 9, 0.022), "cadran": _cadran(h), "cadran_nu": _cadran(h, False), "lanterne": _vitrage(h, h, 1, 1, False, (255, 170, 84), 11, 0.10)}
     for nom, k in LUMIERES.items():
@@ -207,6 +208,11 @@ def construire() -> dict:
             BC[lin(7), s], N[lin(7), s], ORM[lin(7), s] = _peindre(a[:, :h], teinte("#8C6A36"), 1.0), na[:, :h], oa[:, :h]
         else:
             BC[lin(7), s], eclat[lin(7), s] = dessins[nom]
+            if nom in grilles:                                           # aucun carreau n'est tout à fait d'aplomb : le soleil n'y éclate pas d'un bloc
+                (nx, ny), al = grilles[nom], np.random.default_rng(90 + k)
+                d = al.normal(0, 0.075, (ny, nx, 2))[np.arange(h) * ny // h][:, np.arange(h) * nx // h]
+                n = np.concatenate([d, np.ones((h, h, 1))], -1)
+                N[lin(7), s] = n / np.linalg.norm(n, axis=-1, keepdims=True) * 0.5 + 0.5
     octet = lambda im: np.clip(im * 255 + 0.5, 0, 255).astype(np.uint8)
     return {"BC": octet(BC), "N": octet(N), "ORM": octet(ORM), "eclat": octet(eclat)}
 

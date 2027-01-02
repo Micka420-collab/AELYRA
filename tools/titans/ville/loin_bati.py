@@ -14,6 +14,7 @@ import numpy as np
 
 from .loin_planche import BANDES, CASE, LONG, LUMIERES, SOLS
 
+REPERES = ("cadran", "fumee", "lanterne")                                # ce que les effets d'Unreal peuvent accrocher
 UTILE = 14.0                                                            # la hauteur d'une bande sans ses marges
 Z = (0.0, 0.0, 1.0)
 
@@ -21,6 +22,7 @@ Z = (0.0, 0.0, 1.0)
 class Bati:
     def __init__(self):
         self.p, self.uv, self.b, self.a, self.n = [], [], [], [], []
+        self.r = []                                                      # des repères pour les effets : (genre, x, y, z, nx, ny, nz, taille)
         self.lots = []                                                   # des pièces déjà figées, posées ailleurs
 
     # ------------------------------------------------------------ le trait
@@ -42,7 +44,10 @@ class Bati:
                 if q is not None:
                     N[i] = q
             lots.append({"P": P, "N": N, "U": np.asarray(self.uv, np.float64), "B": np.asarray(self.b, np.int8), "A": np.asarray(self.a, np.float32)})
-        return {k: np.concatenate([l[k] for l in lots]) for k in ("P", "N", "U", "B", "A")} if lots else None
+        if not lots:
+            return None
+        r = [np.asarray(self.r, np.float64).reshape(-1, 8), *(l["R"] for l in lots if "R" in l)]
+        return {**{k: np.concatenate([l[k] for l in lots]) for k in ("P", "N", "U", "B", "A")}, "R": np.concatenate(r)}
 
     def poser(self, piece, x=0.0, y=0.0, z=0.0, lacet=0.0, teintes=None, eteindre=None, echelle=1.0):
         """Pose une pièce (Bati ou tableaux). teintes : {bande: décalage en cases} ; lacet en degrés ; eteindre : part de fenêtres éteintes."""
@@ -62,7 +67,9 @@ class Bati:
             A = A.copy()
             alea = np.random.default_rng(abs(hash((round(x, 1), round(y, 1), round(z, 1)))) % 2 ** 32)
             A[:, 0] *= np.where(alea.random(len(A)) < eteindre, 0.0, 1.0)
-        self.lots.append({"P": t["P"] * echelle @ R + (x, y, z), "N": t["N"] @ R, "U": U, "B": t["B"], "A": A})
+        r = t.get("R", np.zeros((0, 8))).copy()
+        r[:, 1:4], r[:, 4:7], r[:, 7] = r[:, 1:4] * echelle @ R + (x, y, z), r[:, 4:7] @ R, r[:, 7] * echelle
+        self.lots.append({"P": t["P"] * echelle @ R + (x, y, z), "N": t["N"] @ R, "U": U, "B": t["B"], "A": A, "R": r})
 
     # ------------------------------------------------------------ les solides
     def pave(self, x0, x1, y0, y1, z0, z1, bande, case=0, faces="nsewh", zt=0.0, mousse=0.0, dessus=None):
@@ -178,7 +185,7 @@ class Face:
             self.b.quad(q if s < 0 else [q[1], q[0], q[3], q[2]], [(1, 0), (1 + prof, 0), (1 + prof, min(12, naissance - z0)), (1, min(12, naissance - z0))], "pierre")
         if lum > 0:
             self.lueur(xa, xb, z0, cle, -prof, genre, lum)
-        else:
+        elif fond is not None:                                           # None : on voit le ciel à travers
             self.pan(xa, xb, z0, cle, fond, fond_case, d=-prof, zt=0)
         return cle
 
@@ -286,6 +293,7 @@ def _faces(b, w, d, x=0.0, y=0.0):
 def _cheminee(b, x, y, z0, z1, e=0.55):
     b.pave(x - e, x + e, y - e, y + e, z0, z1, "pierre", 3, "nsewh")
     b.pave(x - e - .15, x + e + .15, y - e - .15, y + e + .15, z1 - .5, z1 - .25, "pierre", 6, "nsewhb")
+    b.r.append((REPERES.index("fumee"), x, y, z1 + .6, 0, 0, 1, e))
     for s in (-.25, .25):
         b.pave(x + s - .16, x + s + .16, y - .16, y + .16, z1, z1 + .55, "pierre", 4, "nsewh")
 
@@ -451,32 +459,29 @@ def palais(graine, w=52.0, d=14.0, etages=4, ht=9.0, p=0.5, bouts="tours") -> di
     return b.fige()
 
 
-def dome(graine, a, c, h, cotes=14, rangs=9) -> dict:
-    """Une écaille nue de la vieille carapace qui perce entre les maisons : calotte moussue, côtes creuses."""
+def dome(graine, a, c, h, cotes=15, rangs=13) -> dict:
+    """Une écaille nue de la vieille carapace qui perce entre les maisons : calotte moussue, roche nue dessous, côtes creuses."""
     al, b = np.random.default_rng(graine), Bati()
-    k = al.uniform(.94, 1.05, (rangs + 1, cotes))
-    def pt(j, i, e=1.0):
+    k = al.uniform(.95, 1.05, (rangs + 1, cotes))
+    k = (k + np.roll(k, 1, 0) + np.roll(k, 1, 1)) / 3
+    limite = .27 + .10 * np.sin(np.arange(2 * cotes) * math.tau / cotes * 2 + 1) + al.uniform(-.14, .14, 2 * cotes)
+    def pt(j, i):
         t, f = math.pi / 2 * j / rangs, math.tau * i / cotes
-        r = math.cos(t) ** .8 * (k[j, i % cotes] if j < rangs else 1) * e
-        return (a * r * math.cos(f), c * r * math.sin(f), h * math.sin(t) ** 1.1 * e - 6 * (j == 0))
+        r = max(0.0, math.cos(t)) ** .8 * (k[j, i % cotes] * (1 + (.030 if j % 2 else -.022)) if j < rangs else 1)
+        return np.array((a * r * math.cos(f), c * r * math.sin(f), h * math.sin(t) ** 1.1 - 6 * (j == 0)))
+    def au(j, x):
+        i0 = int(math.floor(x + 1e-9)); t = x - i0
+        q = pt(j, i0) * (1 - t) + pt(j, i0 + 1) * t
+        creux = min(t, 1 - t)                                            # la côte se creuse, le milieu bombe
+        return tuple(q * (1 + .045 * math.sin(math.pi * t) - .03 * max(0, 1 - creux / .07)))
     for j in range(rangs):
         for i in range(cotes):
-            mousse = float(np.clip(.35 + .5 * j / rangs + al.uniform(-.25, .2), 0, 1))
-            bande, cc = ("sol", SOLS["mousse"]) if mousse > .62 else ("muraille", 0)
-            g, d = i + .06, i + .94
-            def au(j, x):
-                i0 = int(math.floor(x)); t = x - i0
-                p, q = pt(j, i0), pt(j, i0 + 1)
-                n = 1 + .035 * math.sin(math.pi * t)
-                return tuple((p[m] * (1 - t) + q[m] * t) * n for m in range(3))
-            for x0, x1 in ((g, i + .5), (i + .5, d)):
-                P = [au(j, x0), au(j, x1), au(j + 1, x1), au(j + 1, x0)]
-                u = CASE * cc + 1 + 6 * (x0 - i)
-                b.quad(P, [(u, 1), (u + 5, 1), (u + 5, 9), (u, 9)], bande, mousse=mousse)
-            P = [tuple(v * .97 for v in au(j, i)), au(j, g), au(j + 1, g), tuple(v * .97 for v in au(j + 1, i))]
-            b.quad(P, [(1, 0), (2, 0), (2, 6), (1, 6)], "muraille", mousse=.3)
-            P = [au(j, i + .94), tuple(v * .97 for v in au(j, i + 1)), tuple(v * .97 for v in au(j + 1, i + 1)), au(j + 1, i + .94)]
-            b.quad(P, [(1, 0), (2, 0), (2, 6), (1, 6)], "muraille", mousse=.3)
+            for m, (x0, x1) in enumerate(((0, .07), (.07, .5), (.5, .93), (.93, 1))):
+                v = (j + .5) / rangs - limite[2 * i + (m > 1)]
+                vert = v > 0 and m in (1, 2)
+                u = (CASE * SOLS["mousse"] if vert else CASE * 7) + 1 + 6 * x0 + (i * 3) % 5
+                b.quad([au(j, i + x0), au(j, i + x1), au(j + 1, i + x1), au(j + 1, i + x0)], [(u, (j * 2.2) % 9), (u + 5 * (x1 - x0), (j * 2.2) % 9), (u + 5 * (x1 - x0), (j * 2.2) % 9 + 3.4), (u, (j * 2.2) % 9 + 3.4)],
+                       "sol" if vert else "pierre", mousse=float(np.clip(.55 + 2.2 * v, .12, 1)))
     return b.fige()
 
 
@@ -549,20 +554,56 @@ def plateau(b: Bati, r, z0, z1, al, cotes="nsew", poids=(3, 2, 2, 2), sol="pave"
     dalle(b, *r, z1, "sol", SOLS[sol], mousse)
 
 
-def escalier(b: Bati, o, u, l, z0, z1, large=3.2, pied=None):
-    """Une rampe d'escalier le long d'un mur : monte de z0 à z1 sur la longueur l, en saillie de `large`."""
+def escalier(b: Bati, o, u, l, z0, z1, large=3.2, pied=None, baie=6.2):
+    """Un grand escalier le long d'un mur, porté par des arcades qui montent avec lui, de z0 à z1, en saillie de `large`."""
     f = Face(b, (*o, 0.0), u)
-    n = max(4, int(l / 3))
     zb = z0 - 3 if pied is None else pied
+    k = max(2, round(l / baie))
+    haut = lambda x: z0 + (z1 - z0) * x / l
+    for i in range(k):
+        a, m = l * i / k, l / k
+        za, zc = haut(a), haut(a + m)
+        bas = min(za, zc)
+        g = Face(b, (*f.pt(a, 0, large)[:2], 0.0), f.u)
+        naissance = bas - .5 - (m - 1.5) * .80
+        if naissance > zb + 1.2:
+            g.arc(0, m, zb, bas + .2, m - 1.5, naissance, large - .2, "muraille", fond="muraille", n=5)
+            g.poly([(0, bas + .2), (m, bas + .2), (m, zc + 1), (0, za + 1)], "muraille")
+        else:
+            g.poly([(0, zb), (m, zb), (m, zc + 1), (0, za + 1)], "muraille")
+    n = max(4, int(l / 3))
     for i in range(n):
         a, c = l * i / n, l * (i + 1) / n
-        za, zc = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n
-        b.quad([f.pt(a, zb, large), f.pt(c, zb, large), f.pt(c, zc + 1, large), f.pt(a, za + 1, large)], [(a, 0), (c, 0), (c, min(UTILE, zc + 1 - zb)), (a, min(UTILE, za + 1 - zb))], "muraille")
+        za, zc = haut(a), haut(c)
         b.quad([f.pt(a, za, large - .4), f.pt(c, zc, large - .4), f.pt(c, zc, 0), f.pt(a, za, 0)], [(1, 1), (4, 1), (4, 4), (1, 4)], "sol")
         b.quad([f.pt(a, za + 1, large), f.pt(c, zc + 1, large), f.pt(c, zc + 1, large - .4), f.pt(a, za + 1, large - .4)], [(1, 1), (4, 1), (4, 1.4), (1, 1.4)], "pierre")
         b.quad([f.pt(c, zc, large - .4), f.pt(a, za, large - .4), f.pt(a, za + 1, large - .4), f.pt(c, zc + 1, large - .4)], [(1, 1), (4, 1), (4, 2), (1, 2)], "pierre")
-    f.b.quad([f.pt(l, zb, large), f.pt(l, zb, 0), f.pt(l, z1 + 1, 0), f.pt(l, z1 + 1, large)], [(0, 0), (large, 0), (large, min(UTILE, z1 + 1 - zb)), (0, min(UTILE, z1 + 1 - zb))], "muraille")
-    f.b.quad([f.pt(0, zb, 0), f.pt(0, zb, large), f.pt(0, z0 + 1, large), f.pt(0, z0 + 1, 0)], [(0, 0), (large, 0), (large, min(UTILE, z0 + 1 - zb)), (0, min(UTILE, z0 + 1 - zb))], "muraille")
+    Face(b, (*f.pt(l, 0, large)[:2], 0.0), (-f.u[1], f.u[0])).pan(0, large, zb, z1 + 1, "muraille", zt=0)
+    Face(b, (*f.pt(0, 0, 0)[:2], 0.0), (f.u[1], -f.u[0])).pan(0, large, zb, z0 + 1, "muraille", zt=0)
+
+
+def aqueduc(b: Bati, a, c, z, sol, large=5.0, pas=13.0, lanternes=True):
+    """Une route haute sur des arches ouvertes, de a vers c ; `sol(x, y)` donne le pied de chaque pile."""
+    l = math.hypot(c[0] - a[0], c[1] - a[1])
+    u = ((c[0] - a[0]) / l, (c[1] - a[1]) / l)
+    n, k = (u[1], -u[0]), max(1, round(l / pas))
+    m = l / k
+    for s in (1, -1):
+        o = [(a[0] + n[0] * large / 2, a[1] + n[1] * large / 2), (c[0] - n[0] * large / 2, c[1] - n[1] * large / 2)][s < 0]
+        d = (u[0] * s, u[1] * s)
+        for i in range(k):
+            p = (o[0] + d[0] * m * i, o[1] + d[1] * m * i)
+            zb = min(sol(p[0] + d[0] * m * t, p[1] + d[1] * m * t) for t in (0, .5, 1)) - 3
+            f = Face(b, (*p, 0.0), d)
+            naissance = max(zb + 2, z - 1.9 - (m - 3.0) * .68)
+            f.arc(0, m, zb, z + 1.1, m - 3.0, naissance, large if s > 0 else .05, "muraille", fond=None, pointe=.18, n=7)
+            f.bloc(-.9, .9, zb, naissance, 0, 1.0, "muraille", 0, "fgdh"), f.bloc(-.7, .7, naissance, z + 1.1, 0, .5, "pierre", 1, "fgdh")
+            f.bloc(0, m, z - .35, z + .1, 0, .45, "pierre", 1, "fhb")
+            if lanternes:
+                f.lueur(-.35, .35, z + 1.6, z + 2.6, .1, "lanterne", 1.0)
+    f = Face(b, (a[0] + n[0] * large / 2, a[1] + n[1] * large / 2, 0), u)
+    for i in range(k):
+        b.quad([f.pt(m * i, z), f.pt(m * (i + 1), z), f.pt(m * (i + 1), z, -large), f.pt(m * i, z, -large)], [(1, 1), (14, 1), (14, 6), (1, 6)], "sol")
 
 
 def pont(b: Bati, a, c, z, large=5.0, arches=3, ep=2.2, fleche_=4.5):
@@ -592,6 +633,7 @@ def cadran(f: Face, xc, zc, r, d=0.0, lum=1.0, chiffres=True, n=32):
     c = CASE * LUMIERES["cadran" if chiffres else "cadran_nu"] + 8
     q = lambda a, k, e: f.pt(xc + r * k * math.sin(a), zc + r * k * math.cos(a), d + e)
     L = CASE * LUMIERES["laiton"] + 2
+    f.b.r.append((REPERES.index("cadran"), *q(0, 0, .3), f.n[0], f.n[1], 0, r))
     for i in range(n):
         a, g = math.tau * i / n, math.tau * (i + 1) / n                  # a vers g tourne dans le sens des aiguilles : on trace g puis a
         m = lambda t, k: (c + 7.35 * k * math.sin(t), 7 + 7.35 * k * math.cos(t))
@@ -630,7 +672,10 @@ def halle(w, d, h, ht, r, graine=0, zc=None, portail=True, case=0, pied=-3.0, to
                 f.pan(a, a + m, pied, h * .18, "muraille", zt=0)
                 f.bloc(a - .7, a + .7, pied, h * .8, 0, 2.0, "muraille", 0, "fgdh"), f.bloc(a - .5, a + .5, h * .8, h * .93, 0, 1.2, "pierre", 1, "fgdh")
         for z, e, q in ((h * .18, .35, .45), (h - .7, .6, .7)):
-            f.bloc(-.3, l + .3, z, z + q, 0, e, "pierre", 1, "fgdhb")
+            if k in (0, 2) and abs(z - zc_) < r * 1.2:
+                f.bloc(-.3, w / 2 - r * 1.19, z, z + q, 0, e, "pierre", 1, "fgdhb"), f.bloc(w / 2 + r * 1.19, l + .3, z, z + q, 0, e, "pierre", 1, "fgdhb")
+            else:
+                f.bloc(-.3, l + .3, z, z + q, 0, e, "pierre", 1, "fgdhb")
     toit(b, w, d, h, ht, .9, "proue", case, ("muraille", 0), ep=.5)
     if tourelles:
         for sx in (-1, 1):
@@ -688,20 +733,46 @@ def boule(b: Bati, c, r, graine, case, n=8, m=5, aplati=.8, centre=None, relief=
             b.quad([tuple(P[x]) for x in q], [(u0 + r * .9 * (x[1] / n) * 3, v0 + r * .9 * (x[0] / m) * 1.6) for x in q], "sol", 0, .0, [tuple(N[x]) for x in q])
 
 
+def _branche(b: Bati, p, q, r0, r1, n=5):
+    """Un tronc de cône de p à q."""
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    w = (q - p) / np.linalg.norm(q - p)
+    e = np.cross(w, (0, 1, 0) if abs(w[1]) < .9 else (1, 0, 0))
+    e /= np.linalg.norm(e)
+    g = np.cross(w, e)
+    tour = lambda c, r, i: tuple(c + r * (e * math.cos(math.tau * i / n) + g * math.sin(math.tau * i / n)))
+    for i in range(n):
+        b.quad([tour(p, r0, i), tour(p, r0, i + 1), tour(q, r1, i + 1), tour(q, r1, i)], [(CASE * 3 + 2 + i * .5, 1), (CASE * 3 + 2.5 + i * .5, 1), (CASE * 3 + 2.5 + i * .5, 9), (CASE * 3 + 2 + i * .5, 9)], "bois")
+
+
 def arbre(graine, h=9.0, essence="erable") -> dict:
+    """Un érable en nuages étagés sur un tronc fourchu, ou un pin d'altitude."""
     al, b = np.random.default_rng(graine), Bati()
     case = SOLS[essence]
-    if essence == "pin":                                                 # un pin d'altitude : étages de branches, tronc nu
-        b.pave(-.25, .25, -.25, .25, -2, h * .8, "bois", 3, "nsew")
-        for i in range(4):
-            z, r = h * (.34 + .17 * i), h * (.24 - .045 * i)
-            boule(b, (al.uniform(-.1, .1) * r, al.uniform(-.1, .1) * r, z), r, graine * 7 + i, case, 7, 4, .55, (0, 0, h * .3), .28)
+    if essence == "pin":                                                 # étages de branches, tronc nu
+        _branche(b, (0, 0, -2), (0, 0, h * .9), h * .028 + .1, .1)
+        for i in range(5):
+            z, r = h * (.30 + .155 * i), h * (.25 - .042 * i)
+            boule(b, (al.uniform(-.12, .12) * r, al.uniform(-.12, .12) * r, z), r, graine * 7 + i, case, 7, 4, .42, (0, 0, h * .3), .30)
         return b.fige()
-    b.pave(-.3, .3, -.3, .3, -2, h * .5, "bois", 3, "nsew")
-    coeur = (0, 0, h * .58)
-    for i in range(5):
-        a, q = math.tau * (i / 5 + al.uniform(-.06, .06)), h * .21 if i else 0
-        boule(b, (q * math.cos(a), q * math.sin(a), h * (.60 + .16 * (i == 0) + al.uniform(-.07, .07))), h * al.uniform(.20, .27), graine * 7 + i, case, 7, 4, .78, coeur, .26)
+    cou = np.array([al.uniform(-.05, .05) * h, al.uniform(-.05, .05) * h, h * .34])
+    _branche(b, (0, 0, -2), cou, h * .030 + .12, h * .022 + .08)
+    coeur, k = (0, 0, h * .50), 8 if h < 14 else 11
+    for i in range(k):
+        a, t = i * 2.39996 + al.uniform(-.3, .3), math.sqrt((i + .3) / k)
+        q = h * .33 * t
+        c = (cou[0] + q * math.cos(a), cou[1] + q * math.sin(a), h * (.84 - .30 * t * t + al.uniform(-.05, .05)))
+        r = h * al.uniform(.135, .195) * (1.12 - .25 * t)
+        if t > .55 and i % 2:
+            _branche(b, cou, (c[0] * .8, c[1] * .8, c[2] - r * .3), h * .014 + .05, .05, 4)
+        boule(b, c, r, graine * 13 + i, SOLS["erable_or"] if essence == "erable" and al.random() < .22 else case, 6, 4, .66, coeur, .30)
+    return b.fige()
+
+
+def buisson(graine, r=1.6, essence="pin") -> dict:
+    al, b = np.random.default_rng(graine), Bati()
+    for i in range(int(al.integers(1, 4))):
+        boule(b, (i * r * .9 + al.uniform(-.3, .3), al.uniform(-.3, .3), r * .35), r * al.uniform(.7, 1.1), graine * 5 + i, SOLS[essence], 6, 3, .75, (0, 0, -r), .28)
     return b.fige()
 
 
@@ -722,17 +793,42 @@ def liane(graine, h, l=1.6) -> dict:
     return b.fige()
 
 
-def banniere(h=7.0, l=1.6, case="toile") -> dict:
-    b = Bati()
-    b.pave(-.09, .09, -.09, .09, 0, h + 1.5, "bois", 3, "nsew")
-    c = CASE * SOLS[case] + 2
-    for i in range(3):
-        x0, x1 = .1 + l * i, .1 + l * (i + 1)
-        y0, y1 = .25 * math.sin(i * 1.3), .25 * math.sin((i + 1) * 1.3)
-        z0, z1 = h - .15 * i, h - .15 * (i + 1)
-        p = [(x0, y0, z0 - 1.5 + .25 * i), (x1, y1, z1 - 1.5 + .25 * (i + 1)), (x1, y1, z1), (x0, y0, z0)]
-        uv = [(c + x0, 2), (c + x1, 2), (c + x1, 4), (c + x0, 4)]
-        b.quad(p, uv, "sol"), b.quad(p[::-1], uv[::-1], "sol")
+def banniere(h=9.0, l=2.4, case="toile") -> dict:
+    """Une longue toile pendue à sa vergue, façade vers −y, attache à z 0."""
+    b, c = Bati(), CASE * SOLS[case] + 2
+    b.pave(-l / 2 - .3, l / 2 + .3, -.34, -.18, -.08, .08, "bois", 3, "nsewhb")
+    n = 4
+    for i in range(n):
+        y = lambda k: -.26 - .22 * math.sin(k * 1.7) * k / n
+        z0, z1 = -h * (i + 1) / n, -h * i / n
+        q = [(-l / 2, y(i + 1), z0), (l / 2, y(i + 1), z0), (l / 2, y(i), z1), (-l / 2, y(i), z1)]
+        uv = [(c, 2 + 2 * i), (c + l, 2 + 2 * i), (c + l, 4 + 2 * i), (c, 4 + 2 * i)]
+        b.quad(q, uv, "sol"), b.quad(q[::-1], uv[::-1], "sol")
+    return b.fige()
+
+
+def aiguille(graine, h=34.0, r=3.2, pied=6.0) -> dict:
+    """Une tour de guet élancée : fût rond, chemin de ronde en encorbellement, lanterne éclairée, longue flèche."""
+    al, b = np.random.default_rng(graine), Bati()
+    c, ar, hl = int(al.integers(3)), int(al.integers(8)), float(al.uniform(4.2, 5.4))
+    tour_ronde(b, r, -pied, h, 12, "pierre", c, ceinture=((h * .34, .25, .45), (h * .67, .25, .45)))
+    tour_ronde(b, r + .9, h, h + 1.3, 12, "pierre", 1, ceinture=((h - .7, -.35, .7), (h - .1, .25, .4)))
+    dalle(b, -r - .6, r + .6, -r - .6, r + .6, h + .1)
+    f12 = 12
+    R = (r * .78) / math.cos(math.pi / f12)
+    for i in range(f12):
+        a0, a1 = math.pi / f12 + math.tau * i / f12, math.pi / f12 + math.tau * (i + 1) / f12
+        f = Face(b, (R * math.cos(a0), R * math.sin(a0), 0.0), (math.cos(a1) - math.cos(a0), math.sin(a1) - math.sin(a0)))
+        l = 2 * R * math.sin(math.pi / f12)
+        f.pan(0, l, h, h + 1.2, "pierre", 1), f.pan(0, l, h + hl - .5, h + hl, "pierre", 1)
+        f.bloc(-.12, .12, h + 1.2, h + hl - .5, -.1, .08, "pierre", 1, "fgd")
+        f.lueur(.12, l - .12, h + 1.2, h + hl - .5, -.12, "lanterne", 1.0)
+    for k in range(int(h // 4.6)):
+        a = -math.pi / 2 + (k % 4 - 1.5) * math.tau / 12
+        f = Face(b, (r * math.cos(a) + .5 * math.sin(a), r * math.sin(a) - .5 * math.cos(a), 0), (-math.sin(a), math.cos(a)))
+        f.fenetre(.5, 2 + 4.4 * k, .8, 1.9, "haute", float(al.uniform(.5, 1)) if al.random() < .65 else 0, .06, 3, False)
+    fleche(b, 12, r * .78, h + hl, r * float(al.uniform(3.2, 4.6)), .9, ar)
+    b.r.append((REPERES.index("lanterne"), 0, 0, h + hl / 2, 0, 0, 1, r * .78))
     return b.fige()
 
 

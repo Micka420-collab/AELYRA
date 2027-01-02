@@ -21,7 +21,20 @@ from . import allure, ostrelle as O, patine
 
 SORTIE = O.RACINE / "build/titans/lointain/ostrelle"
 IMAGES = {"Dos": ("dos",), "Corps": ("corps", "plaques")}
+COTE = 2048                                                              # du quai, un pixel couvre un mètre : inutile d'aller plus fin
 PIECES = {"dos": ("Carapace", "M_AEL_OST_Carapace"), "corps": ("Peau", "M_AEL_OST_Peau"), "plaques": ("Plaques", "M_AEL_OST_Peau")}
+
+
+def reduire(im: np.ndarray, normale=False) -> np.ndarray:
+    """Une image ramenée à COTE par moyennes de blocs ; une normale est remise à la longueur 1."""
+    k = im.shape[0] // COTE
+    if k <= 1:
+        return im
+    r = im.reshape(COTE, k, COTE, k, -1).astype(np.float32).mean((1, 3))
+    if normale:
+        n = r / 127.5 - 1
+        r = (n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6) + 1) * 127.5
+    return (r + .5).astype(np.uint8)
 
 
 def vieillir(mer: float) -> dict:
@@ -38,7 +51,7 @@ def vieillir(mer: float) -> dict:
         fichiers = {k: dossier / f"T_AEL_OST_Loin_{image}_{k}.png" for k in ("BC", "N", "ORM", "masques")}
         if not (frais and all(f.exists() for f in fichiers.values())):
             z = z or O.charger(0)
-            lues = [np.asarray(Image.open(O.SORTIE / f"T_AEL_OST_{image}_{c}.png")) for c in ("BC", "N", "ORM", "M")]
+            lues = [reduire(np.asarray(Image.open(O.SORTIE / f"T_AEL_OST_{image}_{c}.png")), c == "N") for c in ("BC", "N", "ORM", "M")]
             r = patine.patiner([z[n] for n in noms], lues, mer=mer, mousse=1.5)
             for k, f in fichiers.items():
                 Image.fromarray(r[k]).save(f, compress_level=4)
@@ -58,13 +71,9 @@ def masques_sommets(z: dict, image) -> np.ndarray:
     return s / np.maximum(n, 1)[:, None]
 
 
-def ecrire_fbx(chemin, nom, P, T, N, UV, C, matieres, M=None, sommet=False):
-    """Un maillage de triangles en FBX. N (m,3,3) et UV (m,3,2) par coin ; C (n,4) par sommet ou (m,3,4) par coin, écrit sans conversion."""
+def _maillage(nom, P, T, N, UV, C, M):
     import bpy
-    from ..commun.apercu import neuve
-    neuve()
-    me = bpy.data.meshes.new(nom)
-    m = len(T)
+    me, m = bpy.data.meshes.new(nom), len(T)
     me.vertices.add(len(P))
     me.vertices.foreach_set("co", np.ascontiguousarray(P, np.float32).ravel())
     me.loops.add(3 * m)
@@ -76,11 +85,30 @@ def ecrire_fbx(chemin, nom, P, T, N, UV, C, matieres, M=None, sommet=False):
     me.polygons.foreach_set("use_smooth", np.ones(m, bool))
     for k, u in enumerate(UV if isinstance(UV, (list, tuple)) else [UV]):
         me.uv_layers.new(name=("UVMap", "Palette")[k]).data.foreach_set("uv", np.ascontiguousarray(u, np.float32).ravel())
-    C = C[T] if C.ndim == 2 else C
     me.update(calc_edges=True)
     me.color_attributes.new("Masques", "FLOAT_COLOR", "CORNER")
     me.color_attributes["Masques"].data.foreach_set("color", np.ascontiguousarray(np.clip(C, 0, 1), np.float32).ravel())
     me.normals_split_custom_set(np.ascontiguousarray(N, np.float32).reshape(-1, 3))
+    return me
+
+
+def ecrire_fbx(chemin, nom, P, T, N, UV, C, matieres, M=None):
+    """Un maillage de triangles en FBX. N (m,3,3) et UV (m,3,2) par coin ; C (n,4) par sommet ou (m,3,4) par coin, écrit sans conversion."""
+    import bpy
+    from ..commun.apercu import neuve
+    neuve()
+    C, T = (C[T] if C.ndim == 2 else C), np.array(T)
+    for _ in range(4):                                                   # deux faces dos à dos annulent la normale d'un sommet : on le dédouble
+        me = _maillage(nom, P, T, N, UV, C, M)
+        n = np.empty(9 * len(T), np.float32)
+        me.corner_normals.foreach_get("vector", n)
+        perdus = np.flatnonzero((np.abs(np.linalg.norm(n.reshape(-1, 3, 3), axis=2) - 1) > .01).any(1))
+        if not len(perdus):
+            break
+        P, T[perdus] = np.concatenate([P, P[T[perdus]].reshape(-1, 3)]), len(P) + np.arange(3 * len(perdus)).reshape(-1, 3)
+        bpy.data.meshes.remove(me)
+    else:
+        raise ValueError(f"{nom} : {len(perdus)} triangles sans normale")
     for x in matieres:
         me.materials.append(bpy.data.materials.get(x) or bpy.data.materials.new(x))
     o = bpy.data.objects.new(nom, me)

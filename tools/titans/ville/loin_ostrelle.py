@@ -67,7 +67,7 @@ def garnir(b: Bati, w, prof, z, al, rang, essences=("erable", "erable", "erable_
             if place > 7:
                 b.poser(L.maison(int(al.integers(1e6)), "haute" if al.random() < .5 else "pignon"), q + s * place / 2, 5.2, z, 0)
             elif place > 3.5:
-                b.poser(L.arbre(int(al.integers(1e6)), float(al.uniform(9, 15)), essences[int(al.integers(len(essences)))]), q + s * place / 2, 3.2, z)
+                b.poser(L.arbre(int(al.integers(1e6)), float(al.uniform(11, 19)), essences[int(al.integers(len(essences)))]), q + s * place / 2, 3.2, z)
     else:
         while x < fin - 6:
             g = ("longue", "pignon", "haute", "galerie", "ronde", "arbre")[int(al.choice(6, p=(.22, .22, .24, .12, .08, .12)))]
@@ -75,10 +75,15 @@ def garnir(b: Bati, w, prof, z, al, rang, essences=("erable", "erable", "erable_
             if x + l > fin + 1.5:
                 l, g = (9, "pignon") if fin - x > 8 else (7, "arbre")
             if g == "arbre":
-                b.poser(L.arbre(int(al.integers(1e6)), float(al.uniform(8, 16)), essences[int(al.integers(len(essences)))]), x + l / 2, float(al.uniform(2.5, 5)), z)
+                b.poser(L.arbre(int(al.integers(1e6)), float(al.uniform(11, 21)), essences[int(al.integers(len(essences)))]), x + l / 2, float(al.uniform(3, 6)), z)
             else:
                 b.poser(L.maison(int(al.integers(1e6)), g, .55), x + l / 2, float(al.uniform(5.0, 6.8)), z, float(al.uniform(-5, 5)), {"ardoise": int(al.integers(8))})
             x += l + float(al.uniform(-.4, 1.4))
+    for x in np.arange(-w / 2 + 2, fin, 3.4):                             # la verdure du bord déborde du parapet
+        if al.random() < .42:
+            b.poser(L.buisson(int(al.integers(1e6)), float(al.uniform(.9, 1.9)), ("pin", "liane", "mousse", "erable")[int(al.choice(4, p=(.38, .32, .18, .12)))]), float(x + al.uniform(-1, 1)), float(al.uniform(.9, 1.7)), z)
+    if rang > 0 and al.random() < .20:
+        b.poser(L.aiguille(int(al.integers(1e6)), float(al.uniform(20, 36)), float(al.uniform(2.3, 3.3))), float(al.uniform(-.4, .4)) * w, min(prof - 3.5, 13.5), z)
     if prof > 24:                                                         # un second rang derrière, plus haut perché
         x = -w / 2 + 2
         while x < fin - 8:
@@ -88,9 +93,22 @@ def garnir(b: Bati, w, prof, z, al, rang, essences=("erable", "erable", "erable_
             x += l + float(al.uniform(0, 3))
 
 
-def assise(w, prof, z0, z1, al, mousse, poids, dos=False) -> Bati:
-    """Un massif : façade à y = 0, vers −y. Murs à arcades, contreforts, dalle."""
+def assise(w, prof, z0, z1, al, mousse, poids, dos=False, voute=0.0) -> Bati:
+    """Un massif : façade à y = 0, vers −y. Murs à arcades, contreforts, dalle. voute : largeur d'une grande arche au milieu."""
     b = Bati()
+    if voute:
+        L.plateau(b, (-w / 2, w / 2, 0, prof), z0, z1, al, "ew", poids, "pave", mousse=mousse)
+        m = (w - voute - 6) / 2
+        for x in (-w / 2, w / 2 - m):
+            L.muraille(b, (x, 0), (1, 0), m, z0, z1, al, poids, 9, mousse=mousse)
+        f = Face(b, (-voute / 2 - 3, 0, 0.0), (1, 0))
+        f.arc(0, voute + 6, z0, z1, voute, z1 - 4 - voute * .74, 15.0, "muraille", fond="muraille", pointe=.22, n=9, mousse=mousse)
+        for x in (-voute * .28, 0, voute * .28):                          # au fond, trois verrières allumées
+            Face(b, (x - 2.4, 14.7, 0.0), (1, 0)).lueur(0, 4.8, z1 - 30, z1 - 11, 0, "haute", 1.0)
+        for d, e in ((0, .9), (1.3, .5)):                                 # l'archivolte en deux ressauts
+            f.bloc(1.2 + d, 2.6 + d, z0, z1 - 4 - voute * .74, 0, e, "pierre", 1, "fgdh"), f.bloc(voute + 3.4 - d, voute + 4.8 - d, z0, z1 - 4 - voute * .74, 0, e, "pierre", 1, "fgdh")
+        f.bloc(0, voute + 6, z1 - .95, z1 - .1, 0, .6, "pierre", 1, "fhb"), f.bloc(0, voute + 6, z1, z1 + 1.1, -.45, 0, "pierre", 2, "fh")
+        return b
     L.plateau(b, (-w / 2, w / 2, 0, prof), z0, z1, al, "nsew" if dos else "sew", poids, "pave", mousse=mousse, pas=float(al.uniform(8.5, 12.5)))
     return b
 
@@ -98,7 +116,7 @@ def assise(w, prof, z0, z1, al, mousse, poids, dos=False) -> Bati:
 def decor(b: Bati, w, z0, z1, al):
     """Ce qui court sur la façade d'un massif : lianes, escalier, tourelle d'angle, bannières."""
     h = z1 - z0
-    for _ in range(int(al.integers(0, 4))):
+    for _ in range(int(al.integers(1, 6))):
         b.poser(L.liane(int(al.integers(1e6)), float(al.uniform(.25, .7)) * h, float(al.uniform(1.6, 4.5))), float(al.uniform(-.48, .48)) * w, -.4, z1 + .3)
     if al.random() < .30 and w > 26:
         l = min(w - 4, h * 1.7)
@@ -118,15 +136,18 @@ def decor(b: Bati, w, z0, z1, al):
             f.fenetre(.5, float(z), .95, 2.1, "haute", float(al.uniform(.4, 1)) if al.random() < .6 else 0, .06, 3, False)
         L.fleche(t, 12, r, haut, r * float(al.uniform(2.3, 3.3)), .6, int(al.integers(8)))
         b.poser(t, s * (w / 2 - .6), .6)
-    if al.random() < .25:
-        b.poser(L.banniere(9, 2.2), float(al.uniform(-.45, .45)) * w, .5, z1)
+    if al.random() < .15 and h > 14:                                      # deux longues toiles de part et d'autre d'une travée
+        x = float(al.uniform(-.3, .3)) * w
+        for d in (-3.4, 3.4):
+            b.poser(L.banniere(min(13, h * .5), 2.3), x + d, -.3, z1 - 1.8)
 
 
 def miroir(t: dict, x=0.0) -> dict:
     """La même pièce, vue dans une glace : x change de signe, les faces restent tournées vers le dehors."""
     o = [1, 0, 3, 2]
     P, N = t["P"][:, o] * (-1, 1, 1) + (x, 0, 0), t["N"][:, o] * (-1, 1, 1)
-    return {"P": P, "N": N, "U": t["U"][:, o], "B": t["B"], "A": t["A"]}
+    r = t["R"] * (1, -1, 1, 1, -1, 1, 1, 1) + (0, x, 0, 0, 0, 0, 0, 0)
+    return {"P": P, "N": N, "U": t["U"][:, o], "B": t["B"], "A": t["A"], "R": r}
 
 
 # ================================================================ les halles à cadran : une par étage, à bâbord et ailleurs
@@ -188,6 +209,9 @@ def montagne(b: Bati, graine=5):
                 lacet = round(lacet / 90) * 90
             q = q + m * av
             haut = z1 if piece else z1 + float(al.choice([-9, -6, -3, 0, 2, 5, 8]))
+            donjon = piece is None and k < 7 and w < 33 and al.random() < .24
+            if donjon:
+                haut, av = z1 + float(al.uniform(11, 23)), max(av, 2.0)
             e = math.radians(lacet - 90)
             dehors = np.array([math.cos(e), math.sin(e)])
             d, ok = prof, False
@@ -199,7 +223,7 @@ def montagne(b: Bati, graine=5):
                 d -= 4
             if not ok:
                 continue
-            bloc = assise(w, d, z0 - (3 if k == 0 else 15), haut, al, float(al.uniform(0, .5)) if k < 4 else .1, (4, 2, 2, 1) if k < 2 else (3, 2, 3, 1), dos=abs(q[0]) < 60 or k > 5)
+            bloc = assise(w, d, z0 - (3 if k == 0 else 15), haut, al, float(al.uniform(0, .5)) if k < 4 else .1, (4, 2, 2, 1) if k < 2 else (3, 2, 3, 1), dos=donjon or abs(q[0]) < 60 or k > 5, voute=19.0 if piece and w > 45 else 0.0)
             place = terrasse(k, m)
             if piece is not None:
                 t = piece()
@@ -208,8 +232,9 @@ def montagne(b: Bati, graine=5):
                 for u in (-1, 1):
                     bloc.poser(L.arbre(int(al.integers(1e6)), float(al.uniform(10, 17)), "erable"), u * (w / 2 - 2.6), 3, haut)
             else:
-                garnir(bloc, w, min(place, d - 1), haut, al, k)
-            decor(bloc, w, max(0.0, z0 - 2), haut, al)
+                garnir(bloc, w, min(place, d - 1) if not donjon else d - 1, haut, al, k)
+            if not (piece and w > 45):
+                decor(bloc, w, max(0.0, z0 - 2), haut, al)
             b.poser(bloc, float(q[0]), float(q[1]), 0, lacet)
 
 
@@ -289,20 +314,43 @@ def pont(b: Bati, al):
         b.poser(L.maison(int(al.integers(1e6)), ("pignon", "haute", "longue")[int(al.choice(3, p=(.5, .3, .2)))]), x, y, z, -float(q["yaw_deg"]), {"ardoise": int(al.integers(8))}, echelle=.92)
 
 
+def fleches(b: Bati, al):
+    """La ligne des toits : des tours de guet au bout des gradins, là où le ciel les découpe."""
+    for k in range(1, 8):
+        z = float(ETAGES[k])
+        avant, arriere, y = float(np.interp(z, Z_, TETE)), float(np.interp(z, Z_, QUEUE)), float(np.interp(z, Z_, FLANC))
+        for x, s, n in ((avant - 11, -1, 2 if k in (2, 4, 6) else 1), (arriere + 11, 1, 2 if k in (1, 3, 5) else 1)):
+            for _ in range(n):
+                h = float(al.uniform(22, 46)) * (1 if k < 6 else .7)
+                b.poser(L.aiguille(int(al.integers(1e6)), h, float(al.uniform(2.4, 4.0)), 20), x + s * float(al.uniform(0, 14)), float(al.uniform(-.35, .45)) * y, z - 1)
+
+
+def ecaille(b: Bati, x, y, z, a, c, h, al, n=16):
+    """L'écaille nue, ses pins et ses érables accrochés en haut."""
+    b.poser(L.dome(31, a, c, h), x, y, z)
+    for _ in range(n):
+        r, f = math.sqrt(float(al.uniform(0, .55))), float(al.uniform(0, math.tau))
+        t = math.acos(r ** 1.25)
+        b.poser(L.arbre(int(al.integers(1e6)), float(al.uniform(8, 20)), ("pin", "erable", "erable_or")[int(al.choice(3, p=(.45, .4, .15)))]), x + a * r * math.cos(f), y + c * r * math.sin(f), z + h * math.sin(t) ** 1.1 - .5)
+
+
 def batir(sol, graine=5) -> Bati:
     """Toute la ville. `sol(x, y)` : la hauteur de la carapace nue, au-dessus du pont."""
     al = np.random.default_rng(graine)
     b = Bati()
     montagne(b, graine)
     sommet(b, al)
+    fleches(b, al)
     rive(b, sol, al)
     pont(b, al)
-    # Une écaille de la vieille carapace perce entre les maisons, côté tête.
-    b.poser(L.dome(31, 50, 40, 46), 146, 42, 46)
-    # Derrière la terrasse et devant la porte : la carapace bombée porte deux faubourgs et le Fanal.
+    ecaille(b, 150, 44, 46, 46, 36, 40, al)                               # entre les maisons, côté tête
+    # Derrière la terrasse et devant la porte : la carapace bombée porte des faubourgs, des tours de guet et le Fanal.
     quartier(b, sol, al, (-262, 20), 46, (16, 32, 48), 7, (L.beffroi(12, 46, 24, 4.6, 31), 40))
-    quartier(b, sol, al, (-330, -24), 24, (12, 22), 5)
-    quartier(b, sol, al, (262, 34), 30, (13, 24), 6)
-    quartier(b, sol, al, (332, -22), 20, (10,), 5, (L.beffroi(9, 34, 18, 3.4, 32), 6))
+    quartier(b, sol, al, (-334, -18), 26, (12, 24), 5, (L.aiguille(41, 34, 3.4), 18))
+    quartier(b, sol, al, (262, 34), 32, (13, 26), 6, (L.aiguille(42, 30, 3.2), 20))
+    quartier(b, sol, al, (338, -14), 20, (10,), 5, (L.beffroi(9, 34, 18, 3.4, 32), 6))
     quartier(b, sol, al, (236, -70), 24, (12, 22), 5)
+    # Des routes hautes relient la montagne à ses faubourgs : le ciel passe sous leurs arches.
+    for a, c, z in (((-188, 26), (-238, 24), 44), ((-288, 8), (-318, -10), 32), ((172, 40), (242, 38), 47), ((284, 22), (322, -4), 56)):
+        L.aqueduc(b, a, c, z, sol)
     return b
