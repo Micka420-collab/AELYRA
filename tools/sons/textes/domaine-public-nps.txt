@@ -1,0 +1,11 @@
+Yellowstone National Park Sound Library
+National Park Service, États-Unis
+https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm (page lue le 30 décembre 2026)
+
+Texte de la page :
+"The files available here were recorded in the park and are in the public domain. They may be
+downloaded and used without limitation; however, please credit the "National Park Service"
+where appropriate."
+
+Crédit demandé, à écrire dans le jeu :
+National Park Service, Yellowstone Sound Library (enregistreur de chaque son : voir fiches.json)

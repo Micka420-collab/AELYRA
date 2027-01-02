@@ -125,7 +125,8 @@ const int* vx_collect(double x, double y, double z, double now, int quality, int
     *p++ = c.ink.r; *p++ = c.ink.g; *p++ = c.ink.b; *p++ = c.core.r; *p++ = c.core.g; *p++ = c.core.b;
     for (float v : output.shake.move) *p++ = v;
     for (float v : output.shake.aim) *p++ = v;
-    *p++ = output.shake.roll;
+    *p++ = output.shake.roll; *p++ = output.shake.narrow;
+    *p++ = c.tint.r; *p++ = c.tint.g; *p++ = c.tint.b;
     return counts;
 }
 // Plans de caméra : vx_formula rend le rang de la formule, ou −1 (vx_text dit pourquoi). Avec un nom, elle sert aux suivantes.
