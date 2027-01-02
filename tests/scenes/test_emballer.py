@@ -84,6 +84,22 @@ class Paquet(unittest.TestCase):
         sp.loader.exec_module(m)
         return m.construire(str(paquet), mode)
 
+    def test_orea_part_avec_ses_matieres(self):
+        """Ses maillages sont à un autre fil : le paquet n'emporte que leurs places, les matières de la scène, et ce que le niveau doit cacher."""
+        fiche = json.loads(FICHE.read_text("utf-8"))
+        self.cuisson["titan"] = [{"nom": n, "maillage": fiche["titan"]["dossier"] + "SM_Oree_Arrivee_" + n, "matiere": m, "cles": [[0, 0, 0, 0, 0, 0, 0]]} for n, m in fiche["titan"]["pieces"].items()]
+        self.ecrire()
+        s = self.emballer()
+        self.assertEqual({m for m in s["matieres"] if m.startswith("titan_")}, set(fiche["titan"]["pieces"].values()))
+        self.assertEqual(s["cacher"], fiche["cacher"]["noms"])
+        self.assertEqual(len(s["titan"]), 7)
+        cou, tete = s["matieres"]["titan_cou"], s["matieres"]["titan_tete"]
+        self.assertEqual(cou["sorties"], tete["sorties"])
+        self.assertIn("_Cou_", cou["images"]["Couleur"])
+        self.assertNotIn("comme", cou)
+        prefixe = fiche["titan"]["dossier"]
+        self.assertTrue(all(i.startswith(prefixe) for m in s["matieres"].values() for i in m.get("images", {}).values()), "les images viennent du dossier que la fiche nomme")
+
     def test_la_sonde_tient_dans_une_archive(self):
         s = self.emballer()
         s["sonde"] = [s["gestes"][0]["id"]]

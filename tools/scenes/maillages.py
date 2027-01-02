@@ -23,7 +23,7 @@ ICI = Path(__file__).resolve().parent
 sys.path[:0] = [str(ICI), str(ICI / "apercu")]
 
 MIROIR = np.array([1., -1, 1])
-MATIERES = {0: "peau", 1: "toile", 2: "laine", 3: "cuir", 4: "cheveu", 5: "oeil", 6: "marque", 10: "bois", 11: "pierre", 12: "bois", 13: "pierre", 14: "bois", 15: "voile", 16: "papier", 17: "flamme", 18: "verre", 19: "metal", 20: "verre", 22: "toile", 23: "corde", 24: "liquide", 25: "pierre", 26: "faience", 27: "bois", 40: "fibre", 41: "goutte", 42: "vapeur"}
+MATIERES = {0: "peau", 1: "toile", 2: "laine", 3: "cuir", 4: "cheveu", 5: "oeil", 6: "marque", 10: "bois", 11: "pierre", 12: "bois", 13: "pierre", 14: "bois", 15: "voile", 16: "papier", 17: "flamme", 18: "verre", 19: "metal", 20: "verre", 22: "toile", 23: "corde", 24: "liquide", 25: "pierre", 26: "faience", 27: "bois", 40: "fibre", 41: "goutte", 42: "vapeur", 43: "filet"}
 IRIS = [(.085, .045, .02), (.05, .028, .014), (.10, .085, .035), (.055, .075, .085), (.05, .07, .04)]
 
 
@@ -342,7 +342,25 @@ def vapeurs(d, _):
     return {**coller(ms), "uv": np.concatenate([m["uv"] for m in ms])}, None
 
 
-GENRES = {"voile": voile, "lanternes": lanternes, "cordages": cordages, "objets": objets, "menus": petites, "vapeurs": vapeurs}
+def filets(d, _):
+    """Un filet d'eau par os : trois voiles minces, courbes, l'un derrière l'autre. Le coin compte en mètres de chute ; sa partie entière dit quel voile."""
+    ms = []
+    for k, ((large, haut), (_, _, p)) in enumerate(zip(d["tailles"], d["os"][1:]), 1):
+        x, rang = np.linspace(-1, 1, 7), 4 * (haut > 15)                                  # au-delà de quinze mètres, c'est une mèche du menton
+        for c, (recul, part) in enumerate(((.16, .82), (0., 1.), (-.15, .66))):
+            z = np.linspace(0, haut, 9)
+            v = np.stack([np.stack([recul + .20 * (1 - x ** 2), x * part * large / 2, 0 * x - q], 1) for q in z]) * 100
+            n = np.stack([.45 * x * part, 0 * x], 1)
+            n = np.column_stack([np.ones(7), n])
+            n = np.tile(n / np.linalg.norm(n, axis=1, keepdims=True), (9, 1))
+            i = np.arange(63).reshape(9, 7)
+            q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+            uv = np.stack(np.broadcast_arrays((x[None] * .49 + .5) + rang + (3 * k + c) % 4, z[:, None]), -1).reshape(-1, 2)      # petits nombres : le coin n'a que onze bits
+            ms.append({**rigide(dict(v=v.reshape(-1, 3) + np.array(p), n=n, t=np.concatenate([q[:, :3], q[:, [0, 2, 3]]]), c=np.tile(ecran([.50, .58, .68]), (63, 1)), m=np.full(63, 43)), k), "uv": uv})
+    return {**coller(ms), "uv": np.concatenate([m["uv"] for m in ms])}, None
+
+
+GENRES = {"voile": voile, "lanternes": lanternes, "cordages": cordages, "objets": objets, "menus": petites, "vapeurs": vapeurs, "filets": filets}
 
 
 def tout(cuisson, corps, voile_, mpfb2, sortie, part=0, parts=1, seulement=None):

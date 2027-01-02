@@ -19,7 +19,7 @@
     "papier": {"deux_faces": true, "reglages": {"Lueur": 5.0}, "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * 0.4;", "MP_EMISSIVE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * Lueur;", "MP_ROUGHNESS": "return 0.8;"}},
     "verre": {"reglages": {"Lueur": 2.2}, "sorties": {"MP_BASE_COLOR": "return float3(0.02, 0.02, 0.02);", "MP_EMISSIVE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * Lueur;", "MP_ROUGHNESS": "return 0.1;"}},
     "flamme": {"reglages": {"Lueur": 9.0}, "sorties": {"MP_BASE_COLOR": "return float3(0.0, 0.0, 0.0);", "MP_EMISSIVE_COLOR": "return float3(1.0, 0.48, 0.11) * Lueur;", "MP_ROUGHNESS": "return 1.0;"}},
-    "voile": {"deux_faces": true, "image": "T_Scene_Voile", "image_couleur": false, "reglages": {"Lueur": 2.4}, "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * (1.0 - 0.92 * Image.r);", "MP_EMISSIVE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * (1.0 - 0.92 * Image.r) * Image.g * saturate(max((0.92 - abs(Normale.z)) / 0.35, 0.04)) * float3(1.9, 1.0, 0.36) * Lueur;", "MP_ROUGHNESS": "return 0.9;", "MP_SPECULAR": "return 0.25;"}},
+    "voile": {"deux_faces": true, "image": "T_Scene_Voile", "reglages": {"Lueur": 2.4}, "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * (1.0 - 0.92 * Image.r);", "MP_EMISSIVE_COLOR": "return pow(max(Teinte, 0.0001), 2.2) * (1.0 - 0.92 * Image.r) * Image.g * saturate(max((0.92 - abs(Normale.z)) / 0.35, 0.04)) * float3(1.9, 1.0, 0.36) * Lueur;", "MP_ROUGHNESS": "return 0.9;", "MP_SPECULAR": "return 0.25;"}},
     "marque": {"modele": "MSM_SUBSURFACE_PROFILE", "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2);", "MP_ROUGHNESS": "return 0.36;", "MP_SPECULAR": "return 0.45;"}},
     "fibre": {"deux_faces": true, "sorties": {"MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2);", "MP_ROUGHNESS": "return 0.95;", "MP_SPECULAR": "return 0.15;"}},
     "goutte": {"sorties": {"MP_BASE_COLOR": "return float3(0.05, 0.045, 0.035);", "MP_ROUGHNESS": "return 0.03;", "MP_SPECULAR": "return 0.5;"}},
@@ -51,6 +51,78 @@
           "float trous = lerp(1.0 - Voile + 1.6 * Voile * n, smoothstep(0.34, 0.74, n) * 1.3, poudre);",
           "return saturate(r * r * (2.0 - e) * trous * Densite);"
         ]
+      }
+    },
+    "filet": {
+      "melange": "BLEND_TRANSLUCENT", "eclairage": "TLM_VOLUMETRIC_NON_DIRECTIONAL", "deux_faces": true, "fondu": 90.0,
+      "reglages": {"Densite": 0.6},
+      "sens": "L'eau qui tombe d'Oréa. Le coin compte en mètres de chute. Chaque goutte garde l'instant de son départ : en tombant elle va plus vite que celle qui la suit, et la nappe s'étire en doigts, puis se déchire. Au-delà de trois, « voile » est une mèche du menton, large de cinq mètres et vue de très loin.",
+      "sorties": {
+        "MP_BASE_COLOR": "return pow(max(Teinte, 0.0001), 2.2);",
+        "MP_OPACITY": [
+          "float voile = floor(Coin.x), x = (Coin.x - voile - 0.5) / 0.49, z = max(Coin.y, 0.0);",
+          "float loin = step(3.5, voile), depart = Temps - sqrt(z / 4.905), n = 0.0;",
+          "float3 large = lerp(15.0, 7.0, loin) * float3(1.0, 2.3, 1.4);",
+          "float3 vite = lerp(float3(0.9, 5.0, 19.0), float3(0.9, 3.0, 9.0), loin);",
+          "float3 part = float3(0.46, 0.32, 0.22);",
+          "for (int i = 0; i < 3; i++)",
+          "{",
+          "  float2 s = float2(x * large[i] + voile * 5.7 + 11.3 * i, depart * vite[i] + voile * 3.1);",
+          "  float2 c = floor(s), f = frac(s);",
+          "  f = f * f * (3.0 - 2.0 * f);",
+          "  float4 q = frac(float4(c.x, c.x + 1.0, c.y, c.y + 1.0) / 289.0) * 289.0;",
+          "  float4 h = frac(sin(q.xyxy * 127.1 + q.zzww * 311.7) * 43758.5453);",
+          "  n += part[i] * lerp(lerp(h.x, h.y, f.x), lerp(h.z, h.w, f.x), f.y);",
+          "}",
+          "float chute = sqrt(saturate(z / lerp(4.5, 14.0, loin)));",
+          "float doigts = smoothstep(lerp(0.10, 0.54, chute), lerp(0.42, 0.71, chute), n);",
+          "float bord = 1.0 - smoothstep(lerp(0.42, 0.72, chute), 1.0, abs(x) + 0.5 * (n - 0.5));",
+          "return saturate(doigts * bord * saturate(z * 2.5) * Densite);"
+        ]
+      }
+    },
+    "titan_tete": {
+      "sens": "La peau d'Oréa, avec les images du fil des Titans. Fete : ce que la fête du quai, à treize cents mètres, lui laisse de chaleur sur la joue ; à régler sur la première capture.",
+      "images": {"Couleur": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Tete_BC", "Relief": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Tete_N", "Orm": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Tete_ORM"},
+      "reglages": {"Fete": 0.02},
+      "sorties": {
+        "MP_BASE_COLOR": "return Couleur;",
+        "MP_NORMAL": "return Relief;",
+        "MP_AMBIENT_OCCLUSION": "return Orm.r;",
+        "MP_ROUGHNESS": "return Orm.g;",
+        "MP_SPECULAR": "return 0.35;",
+        "MP_EMISSIVE_COLOR": "return Couleur * Orm.r * saturate(dot(Normale, float3(0.989, 0.085, -0.123)) * 0.8 + 0.2) * float3(1.0, 0.56, 0.24) * Fete;"
+      }
+    },
+    "titan_cou": {"comme": "titan_tete", "images": {"Couleur": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Cou_BC", "Relief": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Cou_N", "Orm": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Cou_ORM"}},
+    "titan_paupiere": {"comme": "titan_tete", "images": {"Couleur": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Paupiere_BC", "Relief": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Paupiere_N", "Orm": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Paupiere_ORM"}},
+    "titan_bord": {"comme": "titan_tete", "images": {"Couleur": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Bord_BC", "Relief": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Bord_N", "Orm": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Bord_ORM"}},
+    "titan_oeil": {
+      "sens": "L'œil d'Oréa. Sa cornée est presque un miroir : le ciel qu'elle reflète la rend vivante. Braise : ce qui brille au fond de l'iris, pas plus.",
+      "images": {"Couleur": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Oeil_BC", "Relief": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Oeil_N", "Orm": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Oeil_ORM", "Lueur": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Oeil_E"},
+      "reglages": {"Braise": 0.3},
+      "sorties": {
+        "MP_BASE_COLOR": "return Couleur;",
+        "MP_NORMAL": "return Relief;",
+        "MP_AMBIENT_OCCLUSION": "return Orm.r;",
+        "MP_ROUGHNESS": "return Orm.g;",
+        "MP_SPECULAR": "return 0.5;",
+        "MP_EMISSIVE_COLOR": "return Couleur * Lueur.r * Braise;"
+      }
+    },
+    "titan_mousse": {
+      "modele": "MSM_TWO_SIDED_FOLIAGE", "deux_faces": true,
+      "sens": "Les mèches de mousse. Couleur des points : R clarté du brin, B de l'attache à la pointe, Longueur celle de la mèche. Gorgées d'eau, elles mettent dix secondes à se balancer.",
+      "images": {"Couleur": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Mousse_BC", "Relief": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Mousse_N", "Orm": "/Game/Titans/Oree/Arrivee/T_Oree_Arrivee_Mousse_ORM"},
+      "reglages": {"Vent": 150.0},
+      "sorties": {
+        "MP_BASE_COLOR": "return Couleur * lerp(0.55, 1.25, Teinte.r);",
+        "MP_SUBSURFACE_COLOR": "return Couleur * 0.45 * Teinte.r;",
+        "MP_NORMAL": "return Relief;",
+        "MP_AMBIENT_OCCLUSION": "return Orm.r;",
+        "MP_ROUGHNESS": "return Orm.g;",
+        "MP_SPECULAR": "return 0.3;",
+        "MP_WORLD_POSITION_OFFSET": "return Vent * Longueur * Teinte.b * Teinte.b * float3(0.5 + 0.5 * sin(Temps * 0.628 + Teinte.r * 9.0), 0.35 * sin(Temps * 0.47 + Teinte.r * 5.0), 0.0);"
       }
     }
   }

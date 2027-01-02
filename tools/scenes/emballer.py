@@ -20,14 +20,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gst  # noqa: E402
 
 LIEU = ("eau", "foule", "amarre", "lanternes")
-MARGES = {"voile": 900, "lanternes": 900, "cordages": 3500, "objets": 700, "menus": 300, "vapeurs": 900}
+MARGES = {"voile": 900, "lanternes": 900, "cordages": 3500, "objets": 700, "menus": 300, "vapeurs": 900, "filets": 3000}
 REGLAGES = "/Game/Aelyra/Musique/Reglages/"
 AUDIO = Path(__file__).resolve().parents[2] / "design" / "audio" / "sources.json"
 
 
 def matieres(chemin):
-    """La fiche des matières ; un code long y est écrit ligne par ligne."""
+    """La fiche des matières ; un code long y est écrit ligne par ligne, et « comme » reprend une autre matière, aux différences près."""
     l = json.loads(Path(chemin).read_text("utf-8"))["matieres"]
+    for nom, m in list(l.items()):
+        if "comme" in m:
+            l[nom] = {**l[m["comme"]], **{k: v for k, v in m.items() if k != "comme"}}
     for m in l.values():
         m["sorties"] = {k: v if isinstance(v, str) else "\n".join(v) for k, v in m["sorties"].items()}
     return l
@@ -136,17 +139,17 @@ def emballer(fiche, fiche_matieres, cuit, son, paquet):
         shutil.copyfile(f, p / "images" / f.name)
         images.append({"fichier": "images/" + f.name, "sha256": empreinte(p / "images" / f.name), "couleur": "Voile" not in f.name})
     mat = matieres(fiche_matieres)
-    vues = {q.removeprefix("S_") for x in m.values() for f in x["fichiers"] for q in f["matieres"]}
+    vues = {q.removeprefix("S_") for x in m.values() for f in x["fichiers"] for q in f["matieres"]} | {x["matiere"] for x in c.get("titan", [])}
     if vues - set(mat):
         raise ValueError("matières sans définition : " + ", ".join(sorted(vues - set(mat))))
-    r = {"schema_version": 1, "scene": c["scene"], "nom_asset": "Arrivee", "ips": c["ips"], "images": c["images"], "origine": c["origine"], "capteur": c["capteur"], "sonde": ["vadrille", "objets"], "images_source": images, "matieres": {k: v for k, v in mat.items() if k in vues}, "maillages": m, "gestes": c["gestes"], "cameras": c["cameras"], "lumieres": c["lumieres"],
+    r = {"schema_version": 1, "scene": c["scene"], "nom_asset": "Arrivee", "ips": c["ips"], "images": c["images"], "origine": c["origine"], "capteur": c["capteur"], "sonde": ["vadrille", "objets"], "images_source": images, "matieres": {k: v for k, v in mat.items() if k in vues}, "maillages": m, "gestes": c["gestes"], "cameras": c["cameras"], "lumieres": c["lumieres"], "titan": c.get("titan", []), "cacher": fiche.get("cacher", {}).get("noms", []),
          "sons": bandes(son, c["scene"], p / "sons"), "marques": marques(fiche), "photos": fiche["photos"]}
     r["empreinte"] = hashlib.sha256(json.dumps(r, sort_keys=True).encode()).hexdigest()
     (p / "scene.json").write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
     for f in ("construire_scene.py", "capturer_scene.py", "LISEZMOI.md"):
         shutil.copyfile(Path(__file__).parent / "unreal" / f, p / f)
     (p / "CREDITS.md").write_text(credits(son), "utf-8")
-    (p / "etat.json").write_text(json.dumps({"scene": c["scene"], "empreinte": r["empreinte"], "faux_editeur": "onze essais réussis", "vrai_editeur": "jamais lancé"}, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    (p / "etat.json").write_text(json.dumps({"scene": c["scene"], "empreinte": r["empreinte"], "faux_editeur": "tests/scenes/test_unreal.py", "vrai_editeur": "sonde réussie dans Unreal 5.9.0 le 2 janvier 2027 ; scène entière jamais montée"}, ensure_ascii=False, indent=1) + "\n", "utf-8")
     return r
 
 

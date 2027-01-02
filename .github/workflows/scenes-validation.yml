@@ -32,5 +32,7 @@ jobs:
         run: python -m unittest tests.scenes.test_arrivee
       - name: Sur le vrai quai, rien ne passe à travers rien
         run: python -m unittest tests.scenes.test_lieu
+      - name: Oréa suit son pas, ouvre l'œil, et l'eau tombe de sa carapace
+        run: python -m unittest tests.scenes.test_titan
       - name: Du dossier cuit à la séquence, contre un faux éditeur strict
         run: python -m unittest tests.scenes.test_unreal tests.scenes.test_emballer

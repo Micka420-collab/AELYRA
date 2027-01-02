@@ -384,7 +384,7 @@ class Plateau:
         f += g + [D.tube(c, menus.RAYON, (.34, .25, .15), R.CORDE, 8) for c in drisses]
         f += self.fixes(t) + self.petites(t, t1, oeil, drisses)
         bouffees = self.bouffees.a(t)[:, 1:]
-        if plan["id"] in sc.f["titan"]["plans"]:          # Oréa entre dans le cadre
+        if self.large.visible(oeil, vise, champ):          # Oréa est toujours là ; encore faut-il que la caméra regarde de son côté
             f += self.large.a(t, t1)
             bouffees = np.concatenate([bouffees, self.large.embruns(t)])
         lampes = np.concatenate([self.lampes, np.array([*proches, *tenus], float).reshape(-1, 8)])

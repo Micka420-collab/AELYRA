@@ -26,7 +26,7 @@ import unreal as u
 RACINE = "/Game/Aelyra/Scenes"
 MARQUE = "AelyraEmpreinte"
 MAGIE = b"AELGST1\n"
-VERSION = "2"
+VERSION = "3"
 INTERCHANGE = "Interchange.FeatureFlags.Import.FBX"
 BILLE = 3.                         # cm, le rayon de ce que l'on laisse tomber pour trouver le sol
 TOLERANCE = .5                     # cm, entre un os relu dans Unreal et la place que la cuisson lui donne
@@ -36,12 +36,14 @@ BESOINS = """AssetToolsHelpers.get_asset_tools EditorAssetLibrary.does_asset_exi
 EditorAssetLibrary.set_metadata_tag EditorAssetLibrary.get_metadata_tag EditorAssetLibrary.make_directory AssetImportTask FbxImportUI FbxFactory FBXImportType.FBXIT_SKELETAL_MESH
 FBXImportType.FBXIT_STATIC_MESH FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS VertexColorImportOption.REPLACE MaterialEditingLibrary.create_material_expression MaterialEditingLibrary.connect_material_property
 MaterialEditingLibrary.connect_material_expressions MaterialEditingLibrary.recompile_material MaterialFactoryNew MaterialExpressionCustom MaterialExpressionVertexColor MaterialExpressionTextureSample
-MaterialExpressionScalarParameter MaterialExpressionTextureCoordinate MaterialExpressionWorldPosition WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE MaterialExpressionTime MaterialExpressionDepthFade
+MaterialExpressionScalarParameter MaterialExpressionTextureCoordinate MaterialExpressionWorldPosition WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE MaterialExpressionTime MaterialExpressionDepthFade MaterialExpressionVertexNormalWS
+MaterialProperty.MP_NORMAL MaterialProperty.MP_AMBIENT_OCCLUSION MaterialProperty.MP_WORLD_POSITION_OFFSET MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE TextureCompressionSettings.TC_NORMALMAP
+TextureCompressionSettings.TC_MASKS TextureCompressionSettings.TC_GRAYSCALE MaterialSamplerType.SAMPLERTYPE_COLOR MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR MaterialSamplerType.SAMPLERTYPE_NORMAL MaterialSamplerType.SAMPLERTYPE_MASKS
 BlendMode.BLEND_TRANSLUCENT TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL CustomInput CustomMaterialOutputType.CMOT_FLOAT1 CustomMaterialOutputType.CMOT_FLOAT3 AnimSequenceFactory AnimSequence SkeletalMesh StaticMesh SkeletalMeshActor StaticMeshActor
 PointLight CineCameraActor LightUnits.CANDELAS CameraFocusMethod.MANUAL AnimPoseExtensions.get_bone_pose AnimPoseEvaluationOptions AnimPoseSpaces.WORLD AnimationLibrary.add_curve AnimationLibrary.add_float_curve_keys
 RawCurveTrackTypes.RCT_FLOAT LevelSequence LevelSequenceFactoryNew LevelSequenceEditorSubsystem LevelSequenceEditorBlueprintLibrary.open_level_sequence LevelSequenceEditorBlueprintLibrary.close_level_sequence
 MovieSceneSkeletalAnimationTrack MovieScene3DTransformTrack MovieSceneFloatTrack MovieSceneAudioTrack MovieSceneCameraCutTrack MovieSceneKeyInterpolation.LINEAR MovieSceneKeyInterpolation.CONSTANT
-EditorActorSubsystem UnrealEditorSubsystem LevelEditorSubsystem SystemLibrary.sphere_trace_single SystemLibrary.execute_console_command SystemLibrary.get_console_variable_int_value SoundWave FrameNumber FrameRate Quat""".split()
+EditorActorSubsystem.get_all_level_actors EditorActorSubsystem UnrealEditorSubsystem LevelEditorSubsystem SystemLibrary.sphere_trace_single SystemLibrary.execute_console_command SystemLibrary.get_console_variable_int_value SoundWave FrameNumber FrameRate Quat""".split()
 
 lib = u.EditorAssetLibrary
 bilan = {"termine": False, "etapes": [], "erreurs": [], "avertissements": [], "mesures": {}}
@@ -138,6 +140,15 @@ def alleger(valeurs, ips, seuil=.002):
 
 
 # ---- le chantier
+def echantillon(t):
+    """Comment une matière doit lire cette image : Unreal refuse de compiler si les deux ne s'accordent pas."""
+    c, k = t.get_editor_property("compression_settings"), u.TextureCompressionSettings
+    genre = {k.TC_NORMALMAP: "NORMAL", k.TC_MASKS: "MASKS", k.TC_GRAYSCALE: "GRAYSCALE"}.get(c, "COLOR")
+    if genre in ("GRAYSCALE", "COLOR") and not t.get_editor_property("srgb"):
+        genre = "LINEAR_" + genre
+    return getattr(u.MaterialSamplerType, "SAMPLERTYPE_" + ("VIRTUAL_" if t.get_editor_property("virtual_texture_streaming") else "") + genre)
+
+
 class Chantier:
     def __init__(self, dossier):
         self.d = os.path.abspath(dossier)
@@ -228,24 +239,29 @@ class Chantier:
             if a:
                 self.matieres["S_" + nom] = a
                 continue
+            textures = {"Image": images[m["image"]]} if m.get("image") else {}
+            for n, t in m.get("images", {}).items():     # les images d'un autre fil, déjà dans le projet
+                textures[n] = lib.load_asset(t) if lib.does_asset_exist(t) else None
+            if None in textures.values():
+                averti(f"matière {nom} : il manque " + ", ".join(m["images"][n] for n, t in textures.items() if t is None))
+                continue
             a = self.nouveau("M_Scene_" + nom, d, u.Material, u.MaterialFactoryNew())
             ed.delete_all_material_expressions(a)
             regler(a, two_sided=bool(m.get("deux_faces")))
             if m.get("melange"):                         # vapeur, fumée : on voit au travers, et la lumière du lieu les traverse
                 regler(a, blend_mode=getattr(u.BlendMode, m["melange"]), translucency_lighting_mode=getattr(u.TranslucencyLightingMode, m["eclairage"]))
-            for usage in ("MATUSAGE_SKELETAL_MESH", "MATUSAGE_MORPH_TARGETS"):
+            for usage in ("MATUSAGE_NANITE",) if m.get("images") else ("MATUSAGE_SKELETAL_MESH", "MATUSAGE_MORPH_TARGETS"):
                 if hasattr(u.MaterialUsage, usage):
                     ed.set_material_usage(a, getattr(u.MaterialUsage, usage))
             if m.get("modele"):
                 regler(a, shading_model=getattr(u.MaterialShadingModel, m["modele"]))
             noeud = lambda t, x, y: ed.create_material_expression(a, t, x, y)
-            entrees = {"Teinte": noeud(u.MaterialExpressionVertexColor, -900, -200)}
-            if m.get("image"):
-                t = regler(noeud(u.MaterialExpressionTextureSample, -900, 100), texture=images[m["image"]])
-                if not m.get("image_couleur", True):
-                    regler(t, sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
-                entrees["Image"] = t
+            entrees, sortie_de = {"Teinte": noeud(u.MaterialExpressionVertexColor, -900, -200)}, {"Longueur": "A"}
+            for i, (n, t) in enumerate(textures.items()):
+                entrees[n] = regler(noeud(u.MaterialExpressionTextureSample, -1200, 100 + 260 * i), texture=t, sampler_type=echantillon(t))
             codes = " ".join(m["sorties"].values())
+            if "Longueur" in codes:                      # la quatrième couleur des sommets
+                entrees["Longueur"] = entrees["Teinte"]
             if "Coin" in codes:
                 entrees["Coin"] = noeud(u.MaterialExpressionTextureCoordinate, -900, 200)
             if "Place" in codes:                         # depuis la caméra : de petits nombres, que le nœud Custom accepte tels quels
@@ -260,10 +276,10 @@ class Chantier:
                 k = noeud(u.MaterialExpressionCustom, -420, -200 + 190 * i)
                 utiles = [n for n in entrees if n in code]
                 pins = [regler(u.CustomInput(), input_name=n) for n in utiles]
-                trois = sortie in ("MP_BASE_COLOR", "MP_EMISSIVE_COLOR", "MP_SUBSURFACE_COLOR")
+                trois = sortie in ("MP_BASE_COLOR", "MP_EMISSIVE_COLOR", "MP_SUBSURFACE_COLOR", "MP_NORMAL", "MP_WORLD_POSITION_OFFSET")
                 regler(k, inputs=pins, code=code, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3 if trois else u.CustomMaterialOutputType.CMOT_FLOAT1)
                 for n in utiles:
-                    if not ed.connect_material_expressions(entrees[n], "", k, n):
+                    if not ed.connect_material_expressions(entrees[n], sortie_de.get(n, ""), k, n):
                         raise RuntimeError(f"{nom} : {n} ne se branche pas")
                 if sortie == "MP_OPACITY" and m.get("fondu"):        # elle s'efface avant de toucher une planche ou un visage
                     f = regler(noeud(u.MaterialExpressionDepthFade, -160, -200 + 190 * i), fade_distance_default=float(m["fondu"]))
@@ -416,9 +432,10 @@ class Chantier:
         q.set_playback_end(n)
         if not ed.open_level_sequence(q):
             raise RuntimeError("la séquence ne s'ouvre pas")
+        m = Monteur(q, s)
         try:
             vider(q)
-            m = Monteur(q, s)
+            m.cacher(s.get("cacher", []), {p["maillage"] for p in s.get("titan", [])})
             for g, a in gestes or []:
                 m.figurant(g, self.corps[g["maillage"]], a)
             for k, v in self.corps.items():
@@ -426,6 +443,8 @@ class Chantier:
                     m.decor(k, v)
             for l in s["lumieres"]:
                 m.lampe(l)
+            for p in s.get("titan", []):
+                m.titan(p, self.matieres)
             m.plans(s["cameras"] if cameras is None else cameras)
             for x, a in sons:
                 m.son(x, a)
@@ -434,6 +453,7 @@ class Chantier:
                 raise RuntimeError(f"{len(q.get_bindings())} objets dans la séquence au lieu de {len(m.siens)}")
         finally:
             ed.close_level_sequence()
+            m.rendre()
         self.enregistrer(q, s["empreinte"][:16] + VERSION)
         note(f"séquence {nom} : {bilan['mesures']['sequence']}")
         return q
@@ -451,7 +471,7 @@ class Monteur:
     """Pose acteurs, lampes, caméras et sons sur une séquence ouverte."""
 
     def __init__(self, q, s):
-        self.q, self.s, self.cles, self.focale, self.siens, self.retires = q, s, 0, True, [], 0
+        self.q, self.s, self.cles, self.focale, self.siens, self.retires, self.caches = q, s, 0, True, [], 0, []
         self.acteurs = u.get_editor_subsystem(u.EditorActorSubsystem)
         self.sous = u.get_editor_subsystem(u.LevelSequenceEditorSubsystem)
         self.unite = getattr(u, "MovieSceneTimeUnit", None) or u.SequenceTimeUnit
@@ -508,7 +528,7 @@ class Monteur:
             avant = v
 
     def place(self, b, de, a, cles=None):
-        """Place et sens. cles : [[image, x, y, z(, tangage, lacet)], …] en cm et degrés depuis l'origine de la scène ; rien : immobile à l'origine."""
+        """Place et sens. cles : [[image, x, y, z(, tangage, lacet(, roulis))], …] en cm et degrés depuis l'origine de la scène ; rien : immobile à l'origine."""
         s = self.piste(b, u.MovieScene3DTransformTrack, de, a)
         c = {str(x.channel_name if hasattr(x, "channel_name") else x.get_name()): x for x in s.get_all_channels()}
         for i, axe in enumerate("XYZ"):
@@ -519,8 +539,9 @@ class Monteur:
                 l.set_default(float(self.o[i]))
             c["Scale." + axe].set_default(1.)
             r = c["Rotation." + axe]
-            if cles and len(cles[0]) > 4 and i:
-                self.poser(r, [(k[0], k[3 + i]) for k in cles])
+            q = 4 + (i - 1) % 3                               # X porte le roulis, Y le tangage, Z le lacet
+            if cles and len(cles[0]) > q:
+                self.poser(r, [(k[0], k[q]) for k in cles])
             else:
                 r.set_default(0.)
 
@@ -555,6 +576,60 @@ class Monteur:
             a.set_actor_enable_collision(False)
         b, _ = self.naitre(u.StaticMeshActor, nom, preparer)
         self.place(b, 0, self.s["images"])
+
+    def titan(self, p, matieres):
+        """Une pièce d'Oréa, livrée par un autre fil : absente, la scène se monte quand même, et le rapport le dit."""
+        if not lib.does_asset_exist(p["maillage"]):
+            return averti("Oréa : il manque " + p["maillage"])
+        m = lib.load_asset(p["maillage"])
+
+        def preparer(a):
+            c = a.static_mesh_component
+            regler(c, mobility=u.ComponentMobility.MOVABLE)
+            c.set_static_mesh(m)
+            if "S_" + p["matiere"] in matieres:
+                c.set_material(0, matieres["S_" + p["matiere"]])
+            a.set_actor_enable_collision(False)
+        b, _ = self.naitre(u.StaticMeshActor, "OREA_" + p["nom"], preparer)
+        self.place(b, 0, self.s["images"], p["cles"])
+
+    def cacher(self, noms, pieces=()):
+        """Ce que le niveau porte déjà et que la scène remplace s'efface le temps de la scène, puis revient. Les notices d'Epic ne disent pas
+        si cette piste compte ce qui se voit ou ce qui se cache : chaque écriture est essayée, et l'on garde celle qui efface pour de bon."""
+        def remplace(a):
+            c = getattr(a, "static_mesh_component", None)
+            m = c.get_editor_property("static_mesh") if c else None
+            return a.get_actor_label().startswith(tuple(noms)) or bool(m) and m.get_path_name().split(".")[0] in pieces
+        self.caches = [a for a in self.acteurs.get_all_level_actors() if (noms or pieces) and remplace(a) and not a.get_editor_property("hidden")]
+        faits, ed = bilan["mesures"].setdefault("caches", {"acteurs": sorted(a.get_actor_label() for a in self.caches), "facon": None}), u.LevelSequenceEditorBlueprintLibrary
+        for piste, valeur in (("MovieSceneVisibilityTrack", False), ("MovieSceneVisibilityTrack", True), ("MovieSceneBoolTrack", True)) if self.caches else ():
+            liens = [self.effacer(a, getattr(u, piste), valeur) for a in self.caches]
+            ed.set_current_time(self.s["images"] // 2)
+            ed.force_update()
+            if all(a.get_editor_property("hidden") for a in self.caches):
+                faits["facon"] = [piste, valeur]
+                return self.siens.extend(liens)
+            for b in liens:
+                b.remove()
+        if self.caches:
+            averti("la scène ne sait pas effacer : " + ", ".join(faits["acteurs"]))
+
+    def effacer(self, a, classe, valeur):
+        b = self.q.add_possessable(a)
+        t = b.add_track(classe)
+        t.set_property_name_and_path("bHidden", "bHidden")
+        s = t.add_section()
+        s.set_range(0, self.s["images"])
+        s.get_all_channels()[0].set_default(valeur)
+        return b
+
+    def rendre(self):
+        """La séquence fermée, chaque acteur du niveau doit se retrouver comme avant."""
+        for a in self.caches:
+            if a.get_editor_property("hidden"):
+                a.set_actor_hidden_in_game(False)
+                a.set_is_temporarily_hidden_in_editor(False)
+                averti(a.get_actor_label() + " ne revenait pas : remis à la main")
 
     def lampe(self, l):
         def preparer(a):

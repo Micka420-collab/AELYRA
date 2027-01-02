@@ -157,9 +157,9 @@ class Montage(unittest.TestCase):
         l = []
         for nom, m in emballer.matieres(RACINE / "design" / "scenes" / "arrivee_matieres.json").items():
             for sortie, code in m["sorties"].items():
-                t = "float3" if sortie in ("MP_BASE_COLOR", "MP_EMISSIVE_COLOR", "MP_SUBSURFACE_COLOR") else "float"
-                entrees = ["float3 Teinte", "float3 Image", "float2 Coin", "float3 Place", "float3 Normale", "float Temps", *(f"float {r}" for r in m.get("reglages", {}))]
-                l.append((f"{nom}_{sortie}", t, ", ".join(entrees), code, ", ".join(["c", "c", "a", "b", "b", "a.x", *("a.y" for _ in m.get("reglages", {}))])))
+                t = "float3" if sortie in ("MP_BASE_COLOR", "MP_EMISSIVE_COLOR", "MP_SUBSURFACE_COLOR", "MP_NORMAL", "MP_WORLD_POSITION_OFFSET") else "float"
+                entrees = ["float3 Teinte", "float3 Image", "float2 Coin", "float3 Place", "float3 Normale", "float Temps", "float Longueur", *(f"float {r}" for r in m.get("reglages", {})), *(f"float3 {i}" for i in m.get("images", {}))]
+                l.append((f"{nom}_{sortie}", t, ", ".join(entrees), code, ", ".join(["c", "c", "a", "b", "b", "a.x", "a.y", *("a.y" for _ in m.get("reglages", {})), *("c" for _ in m.get("images", {}))])))
         texte = "".join(f"{t} {n}({e}) {{\n{code}\n}}\n" for n, t, e, code, _ in l)
         texte += "float4 main(float2 a : TEXCOORD0, float3 b : TEXCOORD1, float3 c : COLOR0) : SV_Target {\n  float3 s = 0;\n" + "".join(f"  s += {n}({x});\n" for n, _, _, _, x in l) + "  return float4(s, 1);\n}\n"
         f = self.d / "matieres.hlsl"
@@ -249,6 +249,72 @@ class Montage(unittest.TestCase):
         u.Quat = lambda x, y, z, w: vrai(-x, -y, -z, w)
         self.assertRegex(self.lancer()["erreurs"][0], r"un os est à \d+\.\d+ cm de sa place")
 
+
+    # ---- Oréa, et ce que le niveau porte déjà
+    def avec_orea(self, u, livree=True):
+        mat = emballer.matieres(RACINE / "design" / "scenes" / "arrivee_matieres.json")
+        ou = "/Game/Titans/Oree/Arrivee/"
+        self.s["titan"] = [{"nom": n, "maillage": ou + "SM_Oree_Arrivee_" + n, "matiere": m, "cles": [[0, 1., 2., 3., 4., 5., 6.], [90, 7., 8., 9., 10., 11., 12.]]} for n, m in (("Tete", "titan_tete"), ("Yeux", "titan_oeil"), ("MousseMenton", "titan_mousse"))]
+        self.s["cacher"] = ["Veille_", "Primordial"]
+        self.s["matieres"] |= {k: mat[k] for k in ("titan_tete", "titan_oeil", "titan_mousse")}
+        (self.d / "scene.json").write_text(json.dumps(self.s), "utf-8")
+        for k in ("titan_tete", "titan_oeil", "titan_mousse") if livree else ():
+            for c in mat[k]["images"].values():                     # réglées comme le script d'import des Titans les règle
+                genre = c.rsplit("_", 1)[1]
+                u.ranger(u.Texture2D(srgb=genre == "BC", compression_settings="TextureCompressionSettings." + {"BC": "TC_BC7", "N": "TC_NORMALMAP"}.get(genre, "TC_MASKS")), c)
+        for p in self.s["titan"] if livree else ():
+            u.ranger(u.StaticMesh(), p["maillage"])
+
+        def poser(nom, maillage=None):
+            a = u.StaticMeshActor() if maillage else u.SkeletalMeshActor()
+            a.set_actor_label(nom)
+            if maillage:
+                a.static_mesh_component.set_static_mesh(u.ranger(u.StaticMesh(), maillage) if maillage not in u.assets else u.assets[maillage])
+            u.carte.append(a)
+            return a
+        u.avant = set(u.assets)
+        return {n: poser(n, m) for n, m in (("Veille_Lame", None), ("Primordial_Tete", "/Game/Orea/SM_Vieille_Tete"), ("Etal_2", "/Game/Orea/SM_Etal"), *([("Tete posée par le quai", ou + "SM_Oree_Arrivee_Tete")] if livree else []))}
+
+    def test_orea_entre_en_scene(self):
+        u = self.editeur()
+        self.avec_orea(u)
+        b = self.lancer()
+        self.assertEqual((b["erreurs"], b["avertissements"]), ([], []), b.get("trace"))
+        q = u.assets[BASE + "/LS_Essai"]
+        tete = next(l for l in q.liens if getattr(l, "nom", "") == "OREA_Tete")
+        self.assertEqual(tete.objet.static_mesh_component.matieres[0].get_name(), "M_Scene_titan_tete")
+        canaux = {c.channel_name: [k[1] for k in c.cles] for c in tete.pistes[0].sections[0].canaux}
+        self.assertEqual([canaux["Location." + a] for a in "XYZ"], [[1., 7.], [2., 8.], [7803., 7809.]])
+        self.assertEqual([canaux["Rotation." + a] for a in "XYZ"], [[6., 12.], [4., 10.], [5., 11.]], "roulis, tangage, lacet")
+        m = u.assets[BASE + "/Matieres/M_Scene_titan_mousse"]
+        self.assertEqual((m.p["shading_model"], m.p["two_sided"], m.usages), ("MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE", True, ["MaterialUsage.MATUSAGE_NANITE"]))
+        vent = m.sorties["MaterialProperty.MP_WORLD_POSITION_OFFSET"]
+        self.assertEqual((vent.prises["Longueur"], vent.prises["Teinte"]), ("A", ""))
+        self.assertEqual(m.sorties["MaterialProperty.MP_NORMAL"].liens["Relief"].p["sampler_type"], "MaterialSamplerType.SAMPLERTYPE_NORMAL")
+
+    def test_sans_orea_la_scene_se_monte(self):
+        u = self.editeur()
+        self.avec_orea(u, livree=False)
+        b = self.lancer()
+        self.assertEqual((b["erreurs"], b["termine"]), ([], True), b.get("trace"))
+        self.assertEqual(sum("Oréa : il manque" in a for a in b["avertissements"]), 3)
+        self.assertEqual(sum(a.startswith("matière titan_") for a in b["avertissements"]), 3)
+        self.assertNotIn(BASE + "/Matieres/M_Scene_titan_tete", u.assets)
+
+    def test_le_niveau_s_efface_puis_revient(self):
+        """Les deux sens possibles de la piste d'Unreal, puis une piste sans effet : la scène garde ce qui efface, et le dit quand rien n'efface."""
+        for sens, facon in (({"MovieSceneVisibilityTrack": False}, ["MovieSceneVisibilityTrack", False]), ({"MovieSceneVisibilityTrack": True}, ["MovieSceneVisibilityTrack", True]), ({"MovieSceneBoolTrack": True}, ["MovieSceneBoolTrack", True]), ({}, None)):
+            u = self.editeur()
+            u.sens_de_la_piste, u.rend = sens, facon != ["MovieSceneBoolTrack", True]
+            a = self.avec_orea(u)
+            b = self.lancer()
+            self.assertEqual(b["erreurs"], [])
+            self.assertEqual(b["mesures"]["caches"], {"acteurs": ["Primordial_Tete", "Tete posée par le quai", "Veille_Lame"], "facon": facon})
+            self.assertFalse(any(x.p["hidden"] for x in a.values()), "chacun revient, même si la séquence ne le rend pas")
+            vus = [l for l in u.assets[BASE + "/LS_Essai"].liens if l.objet in a.values()]
+            self.assertEqual(len(vus), 3 if facon else 0)
+            self.assertEqual(any("ne sait pas effacer" in x for x in b["avertissements"]), facon is None)
+            self.assertEqual(sum("remis à la main" in x for x in b["avertissements"]), 0 if u.rend else 3)
 
     # ---- les captures
     def tourner(self, u, images=400):

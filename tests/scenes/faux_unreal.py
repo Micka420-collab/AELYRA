@@ -112,7 +112,8 @@ def monter(fbx, sans=()):
     u.Skeleton = classe("Skeleton", Asset)
     u.SkeletalMesh = classe("SkeletalMesh", Asset, materials=list, skeleton=None, positive_bounds_extension=None, negative_bounds_extension=None)
     u.Material = classe("Material", Asset, two_sided=False, shading_model="MSM_DEFAULT_LIT", blend_mode="BlendMode.BLEND_OPAQUE", translucency_lighting_mode="TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL")
-    u.Texture2D = classe("Texture2D", Asset, srgb=True)
+    u.Texture2D = classe("Texture2D", Asset, srgb=True, compression_settings="TextureCompressionSettings.TC_DEFAULT", virtual_texture_streaming=False)
+    u.TextureCompressionSettings = enumeration("TextureCompressionSettings", *("TC_" + n for n in "ALPHA BC7 DEFAULT DISPLACEMENTMAP DISTANCE_FIELD_FONT EDITOR_ICON GRAYSCALE HALF_FLOAT HDR HDR_COMPRESSED HDR_F32 MASKS NORMALMAP SINGLE_FLOAT VECTOR_DISPLACEMENTMAP".split()))
     u.SoundWave = classe("SoundWave", Asset, sound_submix_object=None)
     u.SoundSubmix = classe("SoundSubmix", Asset)
 
@@ -153,8 +154,11 @@ def monter(fbx, sans=()):
         @staticmethod
         def make_directory(d):
             return True
+        @staticmethod
+        def load_asset(c):
+            return u.assets.get(c.split(".")[0])
     u.EditorAssetLibrary = Bibliotheque
-    u.load_asset = lambda c: u.assets.get(c.split(".")[0])
+    u.load_asset = Bibliotheque.load_asset
 
     def ranger(a, chemin):
         a.chemin = chemin
@@ -210,10 +214,10 @@ def monter(fbx, sans=()):
 
     # ---- matières
     u.MaterialFactoryNew, u.LevelSequenceFactoryNew = classe("MaterialFactoryNew"), classe("LevelSequenceFactoryNew")
-    u.MaterialProperty = enumeration("MaterialProperty", "MP_BASE_COLOR", "MP_EMISSIVE_COLOR", "MP_ROUGHNESS", "MP_SPECULAR", "MP_METALLIC", "MP_SUBSURFACE_COLOR", "MP_NORMAL", "MP_OPACITY")
-    u.MaterialUsage = enumeration("MaterialUsage", "MATUSAGE_SKELETAL_MESH", "MATUSAGE_MORPH_TARGETS")
+    u.MaterialProperty = enumeration("MaterialProperty", "MP_BASE_COLOR", "MP_EMISSIVE_COLOR", "MP_ROUGHNESS", "MP_SPECULAR", "MP_METALLIC", "MP_SUBSURFACE_COLOR", "MP_NORMAL", "MP_OPACITY", "MP_AMBIENT_OCCLUSION", "MP_WORLD_POSITION_OFFSET")
+    u.MaterialUsage = enumeration("MaterialUsage", "MATUSAGE_SKELETAL_MESH", "MATUSAGE_MORPH_TARGETS", "MATUSAGE_NANITE")
     u.MaterialShadingModel = enumeration("MaterialShadingModel", "MSM_DEFAULT_LIT", "MSM_SUBSURFACE_PROFILE", "MSM_SUBSURFACE", "MSM_TWO_SIDED_FOLIAGE", "MSM_CLOTH")
-    u.MaterialSamplerType = enumeration("MaterialSamplerType", "SAMPLERTYPE_COLOR", "SAMPLERTYPE_LINEAR_COLOR")
+    u.MaterialSamplerType = enumeration("MaterialSamplerType", *(f"SAMPLERTYPE_{v}{n}" for v in ("", "VIRTUAL_") for n in ("ALPHA", "COLOR", "GRAYSCALE", "LINEAR_COLOR", "LINEAR_GRAYSCALE", "MASKS", "NORMAL")))
     u.CustomMaterialOutputType = enumeration("CustomMaterialOutputType", "CMOT_FLOAT1", "CMOT_FLOAT2", "CMOT_FLOAT3", "CMOT_FLOAT4")
     u.CustomInput = classe("CustomInput", input_name="")
     u.MaterialExpressionVertexColor = classe("MaterialExpressionVertexColor")
@@ -236,6 +240,7 @@ def monter(fbx, sans=()):
 
         @staticmethod
         def set_material_usage(m, usage):
+            m.__dict__.setdefault("usages", []).append(usage)
             return True
 
         @staticmethod
@@ -248,7 +253,10 @@ def monter(fbx, sans=()):
         def connect_material_expressions(a, sortie, b, entree):
             if entree not in ([i.p["input_name"] for i in b.p["inputs"]] if isinstance(b, u.MaterialExpressionCustom) else ["Opacity", "FadeDistance"] if isinstance(b, u.MaterialExpressionDepthFade) else []):
                 return False
+            if sortie not in (("", "R", "G", "B", "A") if isinstance(a, (u.MaterialExpressionVertexColor, u.MaterialExpressionTextureSample)) else ("",)):
+                return False
             b.__dict__.setdefault("liens", {})[entree] = a
+            b.__dict__.setdefault("prises", {})[entree] = sortie
             return True
 
         @staticmethod
@@ -257,6 +265,8 @@ def monter(fbx, sans=()):
                 if isinstance(m, u.Material) and a in getattr(m, "noeuds", []):
                     if p == "MaterialProperty.MP_OPACITY" and m.p["blend_mode"] != "BlendMode.BLEND_TRANSLUCENT":
                         raise Erreur("une matière opaque n'a pas d'opacité")
+                    if isinstance(a, u.MaterialExpressionCustom) and (a.p["output_type"] == "CustomMaterialOutputType.CMOT_FLOAT3") != (p.rsplit("MP_", 1)[1] in ("BASE_COLOR", "EMISSIVE_COLOR", "SUBSURFACE_COLOR", "NORMAL", "WORLD_POSITION_OFFSET")):
+                        raise Erreur("le nœud ne rend pas ce que " + p + " attend")
                     m.sorties[p] = a
                     return True
             return False
@@ -266,8 +276,11 @@ def monter(fbx, sans=()):
             for n in m.noeuds:
                 if isinstance(n, u.MaterialExpressionCustom) and {i.p["input_name"] for i in n.p["inputs"]} != set(getattr(n, "liens", {})):
                     raise Erreur("entrée non branchée")
-                if isinstance(n, u.MaterialExpressionTextureSample) and n.p["texture"].p["srgb"] != (n.p["sampler_type"] == "MaterialSamplerType.SAMPLERTYPE_COLOR"):
-                    raise Erreur("échantillonneur et image ne s'accordent pas")
+                if isinstance(n, u.MaterialExpressionTextureSample):
+                    t = n.p["texture"].p                     # la règle d'Unreal : compression et espace de couleur décident
+                    voulu = {"TC_NORMALMAP": "NORMAL", "TC_MASKS": "MASKS"}.get(t["compression_settings"].split(".")[1], "COLOR" if t["srgb"] else "LINEAR_COLOR")
+                    if n.p["sampler_type"] != f"MaterialSamplerType.SAMPLERTYPE_{'VIRTUAL_' if t['virtual_texture_streaming'] else ''}{voulu}":
+                        raise Erreur("échantillonneur et image ne s'accordent pas")
     u.MaterialEditingLibrary = Matieres
 
     # ---- gestes
@@ -356,9 +369,9 @@ def monter(fbx, sans=()):
     u.LightUnits = enumeration("LightUnits", "CANDELAS", "LUMENS", "UNITLESS")
     u.CameraFocusMethod = enumeration("CameraFocusMethod", "MANUAL", "TRACKING", "DISABLE")
     Comp = classe("SceneComponent", mobility=None)
-    u.Actor = type("Actor", (Objet,), {"set_actor_label": lambda s, n: setattr(s, "nom", n), "get_actor_label": lambda s: s.nom, "set_actor_enable_collision": lambda s, v: None})
+    u.Actor = type("Actor", (Objet,), {"PROPRIETES": dict(hidden=False), "set_actor_hidden_in_game": lambda s, v: s.p.update(hidden=v), "set_is_temporarily_hidden_in_editor": lambda s, v: None, "set_actor_label": lambda s, n: setattr(s, "nom", n), "get_actor_label": lambda s: s.nom, "set_actor_enable_collision": lambda s, v: None})
     Sk = type("SkeletalMeshComponent", (Comp,), {"PROPRIETES": dict(bounds_scale=1., cast_shadow=True), "set_skeletal_mesh_asset": lambda s, m: s.__dict__.update(maillage=m)})
-    Sm = type("StaticMeshComponent", (Comp,), {"PROPRIETES": dict(cast_shadow=True), "set_static_mesh": lambda s, m: s.__dict__.update(maillage=m)})
+    Sm = type("StaticMeshComponent", (Comp,), {"PROPRIETES": dict(cast_shadow=True, static_mesh=None), "set_static_mesh": lambda s, m: s.p.update(static_mesh=m), "set_material": lambda s, i, m: s.__dict__.setdefault("matieres", {}).update({i: m})})
     Lu = type("PointLightComponent", (Comp,), {"PROPRIETES": dict(intensity_units=None, intensity=0., light_color=None, attenuation_radius=0., source_radius=0., cast_shadows=True), "set_mobility": lambda s, m: None})
     Film = classe("CameraFilmbackSettings", sensor_width=36., sensor_height=24.)
     Mise = classe("CameraFocusSettings", focus_method=None, manual_focus_distance=0.)
@@ -379,7 +392,10 @@ def monter(fbx, sans=()):
         def destroy_actor(self, a):
             u.vivants.remove(a)
             return True
-    u.EditorActorSubsystem, u.jeu = Acteurs, False
+
+        def get_all_level_actors(self):
+            return [*u.carte, *u.vivants]
+    u.EditorActorSubsystem, u.jeu, u.carte = Acteurs, False, []
     u.LevelEditorSubsystem = type("LevelEditorSubsystem", (), {"is_in_play_in_editor": lambda s: u.jeu})
     u.UnrealEditorSubsystem = type("UnrealEditorSubsystem", (), {"get_editor_world": lambda s: "monde"})
     u.SkeletalMeshEditorSubsystem = type("SkeletalMeshEditorSubsystem", (), {"import_lod": lambda s, m, i, f: i if open(f, "rb").close() is None else -1})
@@ -404,7 +420,7 @@ def monter(fbx, sans=()):
 
         def __init__(self, genre):
             super().__init__()
-            noms = [f"{g}.{a}" for g in ("Location", "Rotation", "Scale") for a in "XYZ"] + ["Weight"] if genre is u.MovieScene3DTransformTrack else ["Float"]
+            noms = [f"{g}.{a}" for g in ("Location", "Rotation", "Scale") for a in "XYZ"] + ["Weight"] if genre is u.MovieScene3DTransformTrack else ["Visible"] if genre in (u.MovieSceneVisibilityTrack, u.MovieSceneBoolTrack) else ["Float"]
             self.canaux, self.etendue = [Canal(n) for n in noms], None
 
         def set_range(self, a, b):
@@ -432,10 +448,10 @@ def monter(fbx, sans=()):
             return self.sections[-1]
 
         def set_property_name_and_path(self, n, c):
-            if (n, c) not in (("CurrentFocalLength", "CurrentFocalLength"), ("ManualFocusDistance", "FocusSettings.ManualFocusDistance"), ("Intensity", "Intensity")):
+            if (n, c) not in (("CurrentFocalLength", "CurrentFocalLength"), ("ManualFocusDistance", "FocusSettings.ManualFocusDistance"), ("Intensity", "Intensity"), ("bHidden", "bHidden")):
                 raise Erreur("propriété animée inconnue")
             self.propriete = c
-    for n in ("MovieSceneSkeletalAnimationTrack", "MovieScene3DTransformTrack", "MovieSceneFloatTrack", "MovieSceneAudioTrack", "MovieSceneCameraCutTrack"):
+    for n in ("MovieSceneSkeletalAnimationTrack", "MovieScene3DTransformTrack", "MovieSceneFloatTrack", "MovieSceneAudioTrack", "MovieSceneCameraCutTrack", "MovieSceneVisibilityTrack", "MovieSceneBoolTrack"):
         setattr(u, n, type(n, (Piste,), {}))
 
     class Lien:
@@ -511,6 +527,9 @@ def monter(fbx, sans=()):
             for q in u.assets.values():
                 if isinstance(q, LevelSequence):
                     q.ouverte = False
+            if u.rend:                                       # fermée, la séquence rend à chaque acteur son état d'avant
+                for a in u.carte:
+                    a.p["hidden"] = False
 
         @staticmethod
         def set_lock_camera_cut_to_viewport(v):
@@ -524,8 +543,14 @@ def monter(fbx, sans=()):
 
         @staticmethod
         def force_update():
-            pass
+            for q in u.assets.values():
+                for l in q.liens if isinstance(q, LevelSequence) and q.ouverte else []:
+                    for t in l.pistes:
+                        sens = u.sens_de_la_piste.get(type(t).__name__)
+                        if sens is not None and l.objet in u.carte:
+                            l.objet.p["hidden"] = t.sections[0].canaux[0].defaut == sens
     u.LevelSequenceEditorBlueprintLibrary = Editeur
+    u.rend, u.sens_de_la_piste = True, {"MovieSceneVisibilityTrack": False, "MovieSceneBoolTrack": True}       # la valeur qui efface, piste par piste ; None : sans effet
 
     def inscrire(f):
         u.rappels[len(u.rappels) + 1] = f

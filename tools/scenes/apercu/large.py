@@ -54,6 +54,16 @@ class Large:
         self.tete = self._tete(np.load(f)) if f.exists() else None
         self.chutes = self._sources()
 
+    def visible(self, oeil, vise, champ):
+        """La caméra a-t-elle la tête d'Oréa dans son champ ? Depuis l'eau, toujours."""
+        if self.tete is None or oeil[2] < 0:
+            return self.tete is not None
+        o = self.sc.titan
+        d, v = (o.oeil + o.devant * -60) * [1, 1, 0] - oeil * [1, 1, 0], (vise - oeil) * [1, 1, 0]
+        loin = np.linalg.norm(d)
+        ecart = math.degrees(math.acos(np.clip(d @ v / (loin * np.linalg.norm(v) + 1e-9), -1, 1)))
+        return ecart < champ / 2 + math.degrees(math.atan(260 / loin)) + 4
+
     # -- ce qui ne bouge pas
     def fixe(self):
         return [self.rebord(), *self.jetee(), *self.barque()]

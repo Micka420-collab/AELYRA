@@ -27,7 +27,7 @@ import arrivee  # noqa: E402
 import cameras  # noqa: E402
 import menus  # noqa: E402
 import tenues  # noqa: E402
-from acteur import Acteur, rz  # noqa: E402
+from acteur import Acteur, rampe, rz  # noqa: E402
 from gst import CM, IPS, ecrire, quaternions, relire, rotations  # noqa: E402,F401
 
 DOIGTS = ("thumb", "index", "middle", "ring", "pinky")
@@ -265,6 +265,58 @@ def vapeurs(sc, n, cams, dossier):
         R[:, i], X[:, i], repos[i] = R[avant, i], X[avant, i], X[k, i].mean(0)
     g, m = rigide("vapeurs", dossier / "vapeurs.gst", os_, R, X, repos, {o: S[:, i] for i, o in enumerate(os_)})
     return {**g, "maillage": "vapeurs", "ombre": False}, {"genre": "vapeurs", "genres": genres, **m}
+
+
+# ---- Oréa
+def angles(r):
+    """Tangage, lacet et roulis d'Unreal, en degrés, d'une rotation écrite dans le repère de la scène."""
+    return [math.degrees(math.atan2(r[2, 0], math.hypot(r[0, 0], r[1, 0]))), math.degrees(math.atan2(r[1, 0], r[0, 0])), math.degrees(math.atan2(-r[2, 1], r[2, 2]))]
+
+
+def cuire_titan(sc, n, pas=3):
+    """La place et le sens de chaque pièce d'Oréa, dix fois par seconde : elle est lente. La paupière, à chaque image tant qu'elle s'ouvre."""
+    f, o, pieces = sc.f["titan"], sc.titan, []
+    base = np.array([0, 0, -sc.f["sol"]])                          # les pièces sont livrées dans le repère du quai, mer comprise
+    a, b = (int(q * IPS) for q in f["paupiere"]["reveil"])
+    for nom, matiere in f["pieces"].items():
+        cles = []
+        for k in [0] if nom in f["fixes"] else sorted({*range(0, n, pas), n - 1, *(range(a - 2, b + 45) if nom == "Paupiere" else ())}):
+            R, T = (np.eye(3), np.zeros(3)) if nom in f["fixes"] else o.pose(k / IPS)
+            ou = o.oeil if nom == "Paupiere" else base
+            ou = ou if nom in f["fixes"] else R @ (ou - o.pivot) + o.pivot + T
+            cles.append([k, *(ou * CM).round(2).tolist(), *np.round(angles(R @ o.paupiere(k / IPS) if nom == "Paupiere" else R), 5).tolist()])
+        pieces.append({"nom": nom, "maillage": f["dossier"] + "SM_Oree_Arrivee_" + nom, "matiere": matiere, "cles": cles})
+    return pieces
+
+
+def filets(sc, n, dossier):
+    """L'eau d'Oréa. Entre les écailles du bord elle s'amasse, et tombe en rideau quand le pied se pose ; les mèches de son menton s'égouttent
+    tant qu'elle marche. Un os par filet : large quand l'eau vient, mince quand elle manque, réduit à rien quand il n'y en a plus."""
+    f, o = sc.f["titan"], sc.titan
+    bord, brins = o.ici(f["eau"]), o.ici(f["brins"])
+    N = len(bord) + len(brins)
+    R, X, S = np.tile(np.eye(3), (n, N, 1, 1)), np.zeros((n, N, 3)), np.ones((n, N, 3))
+    dehors = np.gradient(bord, axis=0) @ np.array([[0, 1., 0], [-1, 0, 0], [0, 0, 0]])
+    dehors *= np.sign(dehors[:, 1:2] + 1e-9) * (1 / np.linalg.norm(dehors, axis=1, keepdims=True))        # vers le large, au sud
+    R[:, :len(bord)] = np.stack([dehors, np.cross([0, 0, 1.], dehors), np.tile([0, 0, 1.], (len(bord), 1))], 2)
+    R[:, len(bord):] = np.array([[.954, .30, 0], [-.30, .954, 0], [0, 0, 1]])                            # la mer les voit de face
+    afflux = lambda a: np.clip(a / .5, 0, 1) * np.exp(-np.maximum(a - .5, 0) / 1.9)
+    for k in range(n):
+        t = k / IPS
+        age = float(sc.m.age(t)) if t < sc.fin + 8 else 99.
+        i = np.arange(len(bord))
+        q = afflux(age - .30 - .13 * (i * 7 % 11)) + afflux(age + 7.7 - .13 * (i * 7 % 11)) + .05 * (1 - rampe(t, sc.fin, sc.fin + 12))
+        X[k] = np.concatenate([bord, o.suit(brins, t)])
+        j = np.arange(len(brins))
+        vif = (1 - rampe(t, sc.fin + 2, sc.fin + 22)) * (.55 + .45 * np.sin(t * .9 + j * 2.4))
+        S[k, :, 1] = np.clip(np.concatenate([q, vif]), 0, 1)
+    vide = S[..., 1] < .03
+    S[..., 1] = .22 + .78 * S[..., 1]
+    S[vide] = .0001
+    os_ = [f"filet_{i:02d}" for i in range(N)]
+    haut = np.concatenate([bord[:, 2] - sc.mer + .6, brins[:, 2] - sc.mer + 2])
+    g, m = rigide("filets", dossier / "filets.gst", os_, R, X, X[0], {q: S[:, i] for i, q in enumerate(os_)})
+    return {**g, "maillage": "filets", "ombre": False}, {"genre": "filets", "tailles": [[round(1.3 + 1.5 * (i * .618 % 1), 2) if i < len(bord) else 5., round(float(h), 2)] for i, h in enumerate(haut)], **m}
 
 
 # ---- les caméras
@@ -534,10 +586,10 @@ def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None, q
     cams = cuire_cameras(sc)
     if not seulement:
         fautes += presents(sc, cams, [q for q in sc.roles if q in roles], ville(quai, sc) if quai else None)
-        for g, m in (petites(sc, n, rubans, sortie / "gestes"), vapeurs(sc, n, cams, sortie / "gestes")):
+        for g, m in (petites(sc, n, rubans, sortie / "gestes"), vapeurs(sc, n, cams, sortie / "gestes"), filets(sc, n, sortie / "gestes")):
             gestes.append(g)
             maillages[g["id"]] = m
-    r = {"schema_version": 1, "scene": sc.f["id"], "ips": IPS, "images": n - 1, "origine": [0, 0, sc.f["sol"] * CM], "capteur": [CAPTEUR, round(CAPTEUR / FORMAT, 3)], "suivi": suivi, "maillages": maillages, "gestes": gestes, "cameras": cams, "lumieres": lumieres(sc, vo, roles, n), "fautes": fautes,
+    r = {"schema_version": 1, "scene": sc.f["id"], "ips": IPS, "images": n - 1, "origine": [0, 0, sc.f["sol"] * CM], "capteur": [CAPTEUR, round(CAPTEUR / FORMAT, 3)], "suivi": suivi, "maillages": maillages, "gestes": gestes, "cameras": cams, "lumieres": lumieres(sc, vo, roles, n), "titan": cuire_titan(sc, n), "fautes": fautes,
          "mains": {nom: round(float(r["manque"]), 3) for nom, r in roles.items() if r["manque"] > .05}}
     (sortie / "cuisson.json").write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
     return r
