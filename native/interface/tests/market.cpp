@@ -27,12 +27,46 @@ void refused(Market& m, const std::string& reason, const std::string& when) {
     check(!m.dialog().open && m.requests().empty(), when + " : rien ne part");
     check(has(text(m, "Avis"), reason) && has(text(m, "Raison"), reason), when + " : « " + text(m, "Raison") + " » au lieu de « " + reason + " »");
 }
+// Case où est le choix d'un groupe.
+std::string spot(const Market& m, const std::string& zone) { const Zone& z = m.focus().zone(zone); return Focus::name(zone, z.at - z.top * z.cols); }
+// La sélection se voit toujours, et à un seul endroit : là où Entrée agira. Une page cachée garde ses styles, mais ses groupes sont vides.
+// L'anneau d'une case suit son fond : tests/pieces.cpp le garde.
+void marked(Market& m, const std::string& when) {
+    static const std::set<std::string> bright = {"Choisi", "Choisie", "Vive", "Vif", "EteintVif"};
+    const std::string here = spot(m, m.focus().current()) + "_";
+    std::string seen;
+    int count = 0;
+    for (auto& [key, c] : m.view().all()) {
+        std::string id;
+        int slot = 0;
+        if (key.second != Prop::Style || !bright.count(c.text) || key.first.find("_Choix") != std::string::npos || !Focus::parse(key.first, id, slot) || id == "Onglet" || !m.focus().zone(id).holds(slot)) continue;
+        ++count;
+        seen += key.first + " ";
+    }
+    check(count == 1 && seen.compare(0, here.size(), here) == 0, when + " : la sélection est sur " + here + ", on voit : " + seen);
+}
 // Groupes où l'on arrive avec les seules flèches.
 std::set<std::string> walk(Market& m, std::mt19937& dice) {
     std::set<std::string> seen;
-    for (int i = 0; i < 6000; ++i) { m.act(Act(dice() % 4)); seen.insert(m.focus().current()); }
+    std::set<std::pair<std::string, int>> places;
+    for (int i = 0; i < 6000; ++i) {
+        m.act(Act(dice() % 4));
+        const std::string zone = m.focus().current();
+        seen.insert(zone);
+        if (places.insert({zone, m.focus().zone(zone).at}).second) marked(m, "aux flèches");
+    }
     return seen;
 }
+// La personne tape ; rend ce que l'hôte doit récrire à la place, ou « rien ».
+std::string rewritten(Market& m, const std::string& field, const std::string& typed) {
+    m.view().take();
+    m.type(field, typed);
+    for (const Change& x : m.view().take()) if (x.widget == field && x.prop == Prop::Text && x.text != typed) return x.text;
+    return "rien";
+}
+// Ce que dit l'écran si les autres ventes partent avant celle-ci : la 31e de la semaine rend 80 et non 97.
+struct Late { long long before; int open; bool warned; };                         // conclues avant le seuil, ouvertes, prévenu
+constexpr Late kLate[] = {{2, 2, false}, {1, 1, false}, {1, 2, true}, {2, 3, true}, {0, 2, false}};
 void go(Market& m, Tab tab) { for (int i = 0; i < Market::kTabs && m.tab() != tab; ++i) m.act(Act::NextTab); check(m.tab() == tab, "onglet atteint au clavier"); }
 // Choisit une ligne d'une liste avec les flèches, depuis le début.
 bool pick(Market& m, const std::string& zone, const std::string& id) {
@@ -85,6 +119,7 @@ void buying(const Shop& shop, std::mt19937& dice) {
     const auto& rows = m.listed("Vente");
     check(others.size() > 60 && std::set<std::string>(rows.begin(), rows.end()) == others, "acheter : toutes les ventes des autres, et jamais les siennes");
     check(m.focus().on("Vente", 0), "la première vente est choisie à l'ouverture");
+    marked(m, "à l'ouverture");
     const auto seen = walk(m, dice);
     for (const char* z : {"Vente", "Rayon", "Rarete", "Colonne", "Action"}) check(seen.count(z) == 1, std::string("acheter : au clavier, ") + z);
 
@@ -181,6 +216,15 @@ void buying(const Shop& shop, std::mt19937& dice) {
     m.act(Act::Back); check(!m.closing() && m.listed("Vente").size() == others.size(), "Échap efface d'abord la recherche");
     m.act(Act::Back); check(m.closing(), "puis ferme"); m.opened();
 
+    // Un filtre retenu et une ligne choisie de loin ne se confondent pas avec la sélection ; au doigt, il n'y a pas de sélection.
+    m.mouse(Mouse::Click, "Rayon_01"); m.act(Act::Down);
+    check(style(m, "Rayon_01_Fond") == "ChoisiLoin" && style(m, "Rayon_01_Nom") == "Actif" && style(m, "Rayon_02_Fond") == "Choisi" && style(m, "Vente_00_Fond") == "ChoisiLoin", "rayon retenu, sélection sur le suivant");
+    m.act(Act::Up); check(style(m, "Rayon_01_Fond") == "Choisi" && style(m, "Rayon_01_Nom") == "Actif", "sélection sur le rayon retenu");
+    m.mouse(Mouse::Enter, "Rayon_03_Nom"); check(style(m, "Rayon_03_Fond") == "Survol", "la souris qui passe reste légère"); m.mouse(Mouse::Leave, "Rayon_03_Nom");
+    m.device(Device::Touch); check(style(m, "Rayon_01_Fond") == "Choisi" && style(m, "Vente_00_Fond") == "Choisi", "au doigt, ce qui est choisi reste plein"); m.device(Device::Keyboard);
+    m.mouse(Mouse::Click, "Rayon_00"); m.act(Act::Right);
+    m.act(Act::Home); m.act(Act::Up); check(m.focus().on("Colonne") && style(m, spot(m, "Colonne") + "_Fond") == "Choisi", "un titre de colonne porte aussi la sélection"); m.act(Act::Down);
+
     // Raisons écrites avant de demander.
     auto beast = std::find_if(shop.sales.begin(), shop.sales.end(), [](const auto& s) { return s.second.animal() && !s.second.mine; });
     m.act(Act::Home);
@@ -200,7 +244,8 @@ void buying(const Shop& shop, std::mt19937& dice) {
     m.put(dearer); m.refresh();
     check(agree(m).args[1] == std::to_string(beast->second.price), "le prix envoyé reste celui que l'on a lu");
     m.answer("market.buy", false, "Le prix a changé");
-    check(text(m, "Avis") == "Le prix a changé" && on(m, "Avis"), "la raison du serveur s'affiche");
+    check(text(m, "Avis") == "Le prix a changé" && on(m, "Avis") && !on(m, "Lieu_Texte") && !on(m, "Pied"), "la raison du serveur s'affiche seule en bas");
+    m.act(Act::Down); m.act(Act::Up); check(!on(m, "Avis") && on(m, "Lieu_Texte") && on(m, "Pied"), "la phrase de la ville et le compte reviennent au geste suivant");
     m.hero(shop.level, 1000000); m.refresh();
     m.act(Act::Accept); check(m.dialog().open, "question rouverte");
     m.gone(beast->first); m.refresh();
@@ -300,6 +345,16 @@ void counter(const Shop& shop, std::mt19937& dice) {
     check(has(text(m, "Bourse_Texte"), "te connaît mal"), "un inconnu apprend comment ouvrir la bourse");
     m.bag({}); m.refresh();
     check(on(m, "Rachat_Vide") && on(m, "Etal_Vide") && m.chosen().empty() && !on(m, "Action_00"), "comptoir et sac vides");
+    shop.open(m); m.open(Tab::Counter); pick(m, "Etal", m.listed("Etal")[0]); m.act(Act::Right);
+    check(m.focus().on("Rachat") && style(m, spot(m, "Rachat") + "_Fond") == "Choisie", "objet du sac choisi");
+    while (m.focus().on("Rachat")) if (!m.act(Act::Right)) break;
+    const std::string left = spot(m, "Rachat") + "_Fond";
+    check(m.focus().on("Action") && style(m, left) == "ChoisieLoin", "l'objet reste choisi de loin : " + style(m, left));
+    m.device(Device::Touch); check(style(m, left) == "Choisie", "au doigt, l'objet choisi reste plein"); m.device(Device::Keyboard);
+    const auto shown = [&](const std::string& when) { check(m.focus().on("Etal") && m.chosen() == m.listed("Etal")[size_t(m.focus().zone("Etal").at)], when + ", la fiche montre ce qui est choisi"); };
+    m.mouse(Mouse::Click, "Onglet_01"); shown("onglet déjà ouvert");
+    m.act(Act::Right); m.act(Act::NextTab); m.act(Act::PrevTab); shown("de retour au comptoir");
+    m.counter({}, {0, 17, 0, false}); m.bag({}); m.refresh();
     verify(m, c.sheet, "comptoir vide");
 
     // À la souris et au doigt : emporter d'un côté à l'autre.
@@ -367,6 +422,18 @@ void selling(const Shop& shop, std::mt19937& dice) {
     m.mouse(Mouse::Click, "Montant_Moins"); check(m.price() == lot * 10 - 1, "une pièce de moins");
     m.type("Vente_Prix", "99999999999999999999"); check(m.price() == whole(c.data["regles"]["montant_max"]), "prix plafonné comme sur le serveur");
     verify(m, c.sheet, "prix plafonné");
+    // Le champ garde ce que l'on tape ; il n'est récrit qu'au-delà du maximum, et mis en forme au geste suivant.
+    for (int turn = 0; turn < 2; ++turn) check(rewritten(m, "Vente_Nombre", std::to_string(lot + 1)) == number(lot), "trop pour le sac : ramené au sac, chaque fois");
+    for (const char* field : {"Vente_Prix", "Vente_Nombre"}) for (const char* typed : {"1", "", "0", "02", "2"}) check(rewritten(m, field, typed) == "rien", std::string(field) + " : « " + typed + " » n'est pas récrit");
+    for (const char* typed : {"1", "12", "123", "1234", "12345"}) check(rewritten(m, "Vente_Prix", typed) == "rien", std::string("prix tapé, sans espace ajoutée : ") + typed);
+    check(m.price() == 12345, "le prix suit la frappe");
+    const std::string most_gold = rewritten(m, "Vente_Prix", "99999999999");
+    check(most_gold == number(m.price()), "prix trop haut ramené au plus");
+    m.type("Vente_Prix", "012345"); m.act(Act::Up); check(text(m, "Vente_Prix") == number(12345), "remis en forme au geste suivant");
+    m.type("Vente_Prix", "0888"); m.act(Act::Alt3); verify(m, c.sheet, "touche sans effet pendant la frappe"); check(text(m, "Vente_Prix") == "0888", "une touche sans effet ne touche pas à la frappe");
+    m.type("Vente_Prix", "0777"); m.away(); m.opened(); check(text(m, "Vente_Prix") == "777", "rien ne reste en suspens à la réouverture");
+    m.act(Act::Accept);
+    while (!m.focus().on("Montant")) if (!m.act(Act::Down)) break;
     m.act(Act::Accept); check(m.editing() == "Vente_Prix", "Entrée ouvre la saisie du prix");
     m.type("Vente_Prix", "abc"); check(m.price() == 0, "un prix illisible vaut zéro");
     while (!m.focus().on("Action")) if (!m.act(Act::Down)) break;
@@ -394,6 +461,16 @@ void selling(const Shop& shop, std::mt19937& dice) {
         check(has(text(m, "CompteLigne_02_Nom"), percent(bps)) && has(text(m, "Fatigue_Texte"), percent(tired)) && has(text(m, "Fatigue_Compte"), number(week)), "fatigue annoncée à " + std::to_string(week) + " ventes");
         verify(m, c.sheet, "fatigue");
     }
+    for (const Late& t : kLate) {                                                 // celle que l'on pose compte parmi les ouvertes
+        std::vector<Sale> open;
+        for (int i = 1; i < t.open; ++i) { Sale s = trio[0]; s.id = "o" + std::to_string(i); s.mine = s.keep = true; open.push_back(s); }
+        m.board(open); m.concluded(after - t.before); m.type("Vente_Prix", "100"); m.refresh();
+        m.mouse(Mouse::Click, "Action_00");
+        check(m.dialog().open && has(text(m, "Dialogue_Note"), "partent avant") == t.warned && has(text(m, "Dialogue_Note"), coins(80)) == (t.warned || !t.before) && has(text(m, "Dialogue_Note"), coins(97)) == (t.before > 0), "poser : " + std::to_string(after - t.before) + " conclues et " + std::to_string(t.open) + " ouvertes, " + text(m, "Dialogue_Note"));
+        verify(m, c.sheet, "seuil du port");
+        m.act(Act::Back);
+    }
+    m.board(trio); m.concluded(0);
     m.hero(shop.level, 0); m.refresh();
     m.mouse(Mouse::Click, "Action_00"); check(!m.dialog().open && has(text(m, "Raison"), "Il te manque 1\u00A0or"), "pas de quoi payer le dépôt");
     m.hero(shop.level, shop.gold);
@@ -410,6 +487,11 @@ void selling(const Shop& shop, std::mt19937& dice) {
     for (size_t i = 0; i < herd.size(); ++i) { herd[i].id = "b" + std::to_string(i); herd[i].family = "x"; herd[i].species = "Bête"; herd[i].name = names[i]; herd[i].robe = "Sable"; herd[i].genes = {{"Allure", 3, 7}}; }
     herd[1].expecting = herd[2].dressed = herd[3].bound = true;
     m.stable(herd, 0); m.board({}); m.act(Act::Alt1); m.refresh();
+    marked(m, "mes animaux");
+    m.act(Act::Accept); marked(m, "prix d'un animal"); m.act(Act::Down); marked(m, "conseil éteint");
+    const std::string dull = spot(m, "Conseil");
+    check(m.focus().on("Conseil") && style(m, dull + "_Fond") == "Eteint" && style(m, dull + "_Cadre") == "Choisi", "la sélection se voit sur un conseil éteint");
+    m.act(Act::Back);
     check(m.listed("Bete").size() == 4 && on(m, "Offre_Certificat") && !on(m, "Offre_Quantite") && m.focus().zone("Quantite").count == 0, "un animal se vend seul, sans quantité");
     for (size_t i = 0; i < herd.size(); ++i) {
         check(pick(m, "Bete", herd[i].id) && m.price() == 0, "sans vente comparable, aucun prix soufflé");
@@ -455,6 +537,17 @@ void mine(const Shop& shop) {
     pick(m, "Mienne", "a"); refused(m, "Ton écurie est pleine", "reprendre un animal sans place");
     m.stable({}, 2); m.refresh(); m.act(Act::Alt3); check(m.dialog().open && agree(m).args[0] == "a", "place faite, il revient");
     verify(m, c.sheet, "mes ventes");
+    const long long after = whole(c.data["regles"]["fatigue"]["ventes"]);
+    for (const Late& t : kLate) {
+        std::vector<Sale> open = {make("guilde", 1, 100, false, true)};
+        for (int i = 0; i < t.open; ++i) open.push_back(make(("m" + std::to_string(i)).c_str(), 1, 100, true, true));
+        m.board(open); m.concluded(after - t.before); m.refresh();
+        const std::string when = std::to_string(after - t.before) + " conclues et " + std::to_string(t.open) + " ouvertes";
+        check(pick(m, "Mienne", "m0") && text(m, "Total_Valeur") == coins(t.before ? 97 : 80) && has(text(m, "Raison"), "partent avant") == t.warned && has(text(m, "Raison"), coins(80)) == t.warned, when + " : " + text(m, "Raison"));
+        check(pick(m, "Mienne", "guilde") && !has(text(m, "Raison"), "partent avant"), when + " : une vente de guilde n'est pas de mon compte");
+        verify(m, c.sheet, when);
+    }
+    m.concluded(0);
     m.board({}); m.refresh();
     check(on(m, "Miennes_Vide") && has(text(m, "Miennes_Vide"), "Vendre"), "aucune vente : dit quoi faire");
     verify(m, c.sheet, "aucune vente à moi");
@@ -547,6 +640,7 @@ void outside(const Shop& shop, std::mt19937& dice) {
         check(on(m, "Ville_04") && !text(m, "Ville_00_Lieux").empty(), "les cinq villes et leurs lieux");
         const auto seen = walk(m, dice);
         check(seen == std::set<std::string>{"Ville"}, "rien d'autre ne se choisit");
+        for (int i = 0; i < Market::kCities; ++i) check(style(m, Focus::name("Ville", i) + "_Cadre") == (m.focus().on("Ville", i) ? "Choisi" : "Vide"), "un cadre plein autour de la ville choisie, et d'elle seule");
         m.type("Recherche", "hache"); m.act(Act::Alt2); check(m.editing().empty(), "rien à chercher ici");
         m.act(Act::Accept);
         const auto r = m.requests();
