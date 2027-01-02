@@ -22,12 +22,13 @@ struct RimSpot {
     double edge = 0;    // la même sans les côtes ni les sillons : elle s'éteint aux deux bouts du bord
     double groove = 0;  // 0 à 1 : sillon entre deux côtes, où l'eau descend
     double belly = 0;   // 0 à 1 : bombé de la côte
+    double reach = 1;   // longueur de la côte, du bord à la crête : courte, elle est raide
 };
 
 // L'avant de la carapace : un dôme de grandes côtes lisses, bordé d'écailles qui débordent sur le vide.
 class Rim {
 public:
-    struct Point { V2 p, out; double z = 0, lip = 0, s = 0; };
+    struct Point { V2 p, out; double z = 0, lip = 0, reach = 1, s = 0; };
     bool load(const Json& j, std::string& error);
     bool empty() const { return line_.empty(); }
     RimSpot spot(V2 p, uint32_t seed) const;
@@ -42,7 +43,7 @@ public:
     const std::vector<double>& notches() const { return notch_; }
     const std::vector<Point>& line() const { return line_; }
     double crown(V2 p) const;                                              // altitude de la crête, lue le long de l'axe
-    double rise = 0, reach = 1;
+    double rise = 0;
     V2 lo, hi;
     // Une cascade voulue : l'eau naît sur la couronne, suit un sillon et saute du rebord.
     struct Stream { std::string id, name; int notch = 0; double from = 0, width = 10, fall = 20; };
@@ -88,8 +89,9 @@ private:
     std::vector<Neck> necks_;
     std::vector<Limb> limbs_;
     std::vector<Lid> lids_;
-    V3 nose_;
-    double scale_ = 1, sn_ = 0, cs_ = 1, sp_ = 0, cp_ = 1;
+    std::vector<V2> mouth_;                         // la ligne de la bouche : recul, haut
+    V3 nose_, eye_, nostril_;
+    double eye_r_ = 1, scale_ = 1, sn_ = 0, cs_ = 1, sp_ = 0, cp_ = 1;
 };
 
 // Le volume échantillonné sur une grille, calée sur les nœuds du relief.

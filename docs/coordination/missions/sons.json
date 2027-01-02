@@ -2,15 +2,19 @@
   "mission": "Les sons du jeu",
   "priorite": 4,
   "responsable": "Télécharger les sons d'AELYRA",
-  "etat": "En développement",
+  "etat": "Implémenté mais non testé",
   "visible": true,
-  "branche": "claude/project-thread-awm1ke",
-  "annonce": [
-    "885 vrais enregistrements, avec leur recette, leurs essais et leur provenance."
+  "preuves": [
+    {
+      "controle": "Sons"
+    }
+  ],
+  "limites": [
+    "Personne n'a encore écouté ces sons, et ils ne sont pas branchés dans Unreal.",
+    "Les fichiers audio vivent hors du dépôt : ici entrent les outils, les recettes, les licences et l'origine de chaque son."
   ],
   "suite": [
-    "Ouvrir la pull request.",
-    "Finir le ressac, le foyer et le gréement, puis l'interface et la forge."
+    "Faire écouter les sons, puis les brancher dans Unreal."
   ],
   "dossiers": [
     "tools/sons"

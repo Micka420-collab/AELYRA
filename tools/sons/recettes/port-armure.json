@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "S_Astra_Pas_Armure_01",
+  "source": "brut/bsd/805470.wav",
+  "debut": 3.222,
+  "fin": 3.47,
+  "geste": "harnais qui bouge : boucles et crochets de métal sur des sangles, sans bruit de semelle",
+  "coupe_bas": 350,
+  "entree_ms": 1,
+  "sortie_ms": 90,
+  "seuil_db": 26,
+  "canaux": 1
+ },
+ {
+  "nom": "S_Astra_Pas_Armure_02",
+  "source": "brut/bsd/805470.wav",
+  "debut": 3.708,
+  "fin": 3.99,
+  "geste": "harnais qui bouge : boucles et crochets de métal sur des sangles, sans bruit de semelle",
+  "coupe_bas": 350,
+  "entree_ms": 1,
+  "sortie_ms": 90,
+  "seuil_db": 26,
+  "canaux": 1
+ },
+ {
+  "nom": "S_Astra_Pas_Armure_03",
+  "source": "brut/bsd/805470.wav",
+  "debut": 6.16,
+  "fin": 6.42,
+  "geste": "harnais qui bouge : boucles et crochets de métal sur des sangles, sans bruit de semelle",
+  "coupe_bas": 350,
+  "entree_ms": 1,
+  "sortie_ms": 90,
+  "seuil_db": 26,
+  "canaux": 1
+ },
+ {
+  "nom": "S_Astra_Pas_Armure_04",
+  "source": "brut/bsd/805470.wav",
+  "debut": 9.585,
+  "fin": 9.8,
+  "geste": "harnais qui bouge : boucles et crochets de métal sur des sangles, sans bruit de semelle",
+  "coupe_bas": 350,
+  "entree_ms": 1,
+  "sortie_ms": 90,
+  "seuil_db": 26,
+  "canaux": 1
+ },
+ {
+  "nom": "S_Astra_Pas_Armure_05",
+  "source": "brut/bsd/805470.wav",
+  "debut": 12.572,
+  "fin": 12.86,
+  "geste": "harnais qui bouge : boucles et crochets de métal sur des sangles, sans bruit de semelle",
+  "coupe_bas": 350,
+  "entree_ms": 1,
+  "sortie_ms": 90,
+  "seuil_db": 26,
+  "canaux": 1
+ },
+ {
+  "nom": "S_Astra_Pas_Armure_06",
+  "source": "brut/bsd/805470.wav",
+  "debut": 13.64,
+  "fin": 13.86,
+  "geste": "harnais qui bouge : boucles et crochets de métal sur des sangles, sans bruit de semelle",
+  "coupe_bas": 350,
+  "entree_ms": 1,
+  "sortie_ms": 90,
+  "seuil_db": 26,
+  "canaux": 1
+ },
+ {
+  "nom": "S_Astra_Pas_Armure_07",
+  "source": "brut/bsd/805470.wav",
+  "debut": 15.025,
+  "fin": 15.3,
+  "geste": "harnais qui bouge : boucles et crochets de métal sur des sangles, sans bruit de semelle",
+  "coupe_bas": 350,
+  "entree_ms": 1,
+  "sortie_ms": 90,
+  "seuil_db": 26,
+  "canaux": 1
+ },
+ {
+  "nom": "S_Astra_Pas_Armure_08",
+  "source": "brut/bsd/805470.wav",
+  "debut": 16.62,
+  "fin": 16.83,
+  "geste": "harnais qui bouge : boucles et crochets de métal sur des sangles, sans bruit de semelle",
+  "coupe_bas": 350,
+  "entree_ms": 1,
+  "sortie_ms": 90,
+  "seuil_db": 26,
+  "canaux": 1
+ },
+ {
+  "nom": "S_Astra_Pas_Armure_09",
+  "source": "brut/bsd/805470.wav",
+  "debut": 8.295,
+  "fin": 8.56,
+  "geste": "harnais qui bouge : boucles et crochets de métal sur des sangles, sans bruit de semelle",
+  "coupe_bas": 350,
+  "entree_ms": 1,
+  "sortie_ms": 90,
+  "seuil_db": 26,
+  "canaux": 1
+ },
+ {
+  "nom": "S_Astra_Pas_Armure_10",
+  "source": "brut/bsd/805470.wav",
+  "debut": 10.935,
+  "fin": 11.16,
+  "geste": "harnais qui bouge : boucles et crochets de métal sur des sangles, sans bruit de semelle",
+  "coupe_bas": 350,
+  "entree_ms": 1,
+  "sortie_ms": 90,
+  "seuil_db": 26,
+  "canaux": 1
+ }
+]
