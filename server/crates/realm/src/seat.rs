@@ -39,10 +39,13 @@ impl Realm {
         match p.seat.clone() {
             Seat::Out if self.sibling(who).is_some() => self.refuse_sibling(who),
             Seat::Out => {
-                let region = p.region;
+                // Partie pendant qu'une règle l'emmenait à son refuge ou devant une fusée, c'est là qu'elle reprend : fermer son
+                // jeu après une chute n'épargne pas le chemin du retour.
+                let led = p.refuge.as_ref().and_then(|(zone, _)| Some((*self.rules.zone_region.get(zone)?, format!("refuge:{zone}"))));
+                let (region, door) = led.unwrap_or((p.region, String::new()));
                 match p.run.clone().filter(|r| self.run_open_to(r, who)) {
                     Some(run) => self.go_to_run(who, &run),
-                    None => self.go_in(who, region, ""),
+                    None => self.go_in(who, region, &door),
                 }
             }
             Seat::Queued { region, .. } => self.tell_queue(who, region),
@@ -292,6 +295,7 @@ impl Realm {
         if let Some(scene) = seat.here() {
             p.last = Some((scene, now));
         }
+        p.refuge.take_if(|(_, until)| *until <= now); // la route s'est refermée avant son départ : elle est restée
         if let Seat::Queued { region, .. } = &seat {
             self.queues[*region].retain(|w| w != who);
         }
@@ -440,7 +444,14 @@ impl Realm {
         };
         let Some(to) = to else {
             self.want_layer(region);
-            return Err(format!("{} est pleine pour l’instant. Une place se prépare.", self.rules.regions[region].name));
+            // Une région sans personne dort : la première personne qui vient la réveille.
+            let asleep = !self.scenes.values().any(|s| s.region == region && s.open && !s.closing);
+            let name = &self.rules.regions[region].name;
+            return Err(if asleep {
+                format!("{name} s’éveille. Réessaie dans un instant.")
+            } else {
+                format!("{name} est pleine pour l’instant. Une place se prépare.")
+            });
         };
         let zone = self.scene_zone(scene).unwrap_or_default().to_owned();
         if !self.zones.get(&zone).is_some_and(|z| z.ready) {

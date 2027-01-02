@@ -169,7 +169,7 @@ pub struct Player {
 /// Ce qui réveille un joueur.
 enum Got<B> {
     Said(Option<B>),
-    Dialed(Result<Dial, String>),
+    Dialed(Result<Box<Dial>, String>),
     Game(usize),
     Beat,
     Cut,
@@ -250,7 +250,7 @@ impl Player {
                 };
                 tokio::select! {
                     m = said => Got::Said(m),
-                    d = opened => Got::Dialed(d),
+                    d = opened => Got::Dialed(d.map(Box::new)),
                     n = game => Got::Game(n),
                     _ = beat.tick() => Got::Beat,
                     _ = sleep_until(cut) => Got::Cut,

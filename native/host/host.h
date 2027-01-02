@@ -28,8 +28,11 @@ struct Settings {
     uint16_t port = 0;
     uint8_t slots = 1;
     std::vector<std::string> regions;
-    int beasts = 300;  // créatures par scène
-    int level = 1;     // niveau d'un personnage sans dossier
+    std::vector<uint64_t> past;  // naissances d'avant, lues dans le fichier que ce processus tient verrouillé
+    int beasts = 300;            // créatures par scène
+    int level = 1;               // niveau d'un personnage sans dossier
+    bool sky = true;             // faux : toujours le jour, pour qu'un essai ne dépende pas de l'heure
+    bool arsenal = false;        // chacun reçoit l'arme de départ de chaque école, pour essayer d'en changer
 };
 
 class Host {
@@ -47,7 +50,7 @@ public:
 
     size_t players() const { return players_.size(); }
     size_t bodies() const;
-    struct Count { uint64_t kills = 0, facts = 0, noted = 0, refused = 0, entered = 0, forged = 0, fights = 0; } count;
+    struct Count { uint64_t kills = 0, facts = 0, noted = 0, refused = 0, entered = 0, forged = 0, fights = 0, falls = 0; } count;
     std::vector<std::string> errors;                                    // ce qui ne devrait jamais arriver
 
 private:
@@ -56,13 +59,21 @@ private:
         uint64_t scene = 0, token = 0, heard = 0, fact = 0, kills = 0;
         Address at = 0;
         std::array<uint8_t, 16> nonce = {};
-        std::string class_id, voie, zone, told;   // `told` : dernière réponse, pour la redire
+        std::string class_id, voie, zone, told, doing;  // `told` : dernière réponse, pour la redire ; `doing` : la commande du fait `fact`
+        int level = 0;
         uint32_t seq = 0, asked = 0;
         double dx = 0, dy = 0;
-        size_t quests = 0;
+        std::map<std::string, std::vector<std::string>> picks;  // quête -> options choisies en route
         uint64_t busy = 0, blow = 0;              // début du combat en cours, ou dernière prise ; dernier coup
         uint64_t gave = 0, took = 0;              // derniers rappels au grand livre : coup donné, coup reçu
         bool door = false;                        // attend une réponse du Royaume à une porte
+        bool still = false;                       // ses mains dénouent, ou son sable coule : bouger arrête tout
+        Spot spot;                                // où elle est tombée, ou doit rester immobile
+        uint64_t fell = 0, fall = 0;              // à terre hors donjon, depuis quand ; puis le fait qui l'a dit
+        // Une règle l'emmène dans cette zone : son refuge, ou devant une fusée. La porte du Royaume reste ouverte jusqu'à `road`.
+        std::string wake;
+        uint64_t road = 0, retry = 0;
+        bool led = false;
     };
     struct Field {
         std::string region, run;
@@ -71,10 +82,11 @@ private:
         std::vector<net::Door> doors;
         // Une expédition : un combat à la fois, demandé puis réglé auprès du grand livre par la voix d'une personne présente.
         enum Stage : uint8_t { Idle, Asking, Fighting, Settling, Over } stage = Idle;
-        std::string fight, teller;
-        uint64_t at = 0, fact = 0, serial = 0;
+        std::string fight;
+        uint64_t at = 0, fact = 0, serial = 0, turn = 0;
         int foes = 0;
         bool won = false;
+        std::map<std::string, int> falls;         // chutes de chacun pendant ce combat
     };
 
     const Library& library_;
@@ -83,6 +95,7 @@ private:
     uint64_t boot_, tick_ = 0;
     int64_t ledger_ = 0;  // naissance du grand livre à qui tout le monde a été présenté
     std::function<uint64_t()> dice_;
+    std::map<std::string, std::string> voies_;  // identifiant de la fiche (« kwang ») -> nom de l'histoire (« Kwang »)
     std::map<std::string, Player> players_;
     std::map<uint64_t, std::string> tokens_;
     std::map<uint64_t, Field> fields_;
@@ -93,20 +106,28 @@ private:
     void enter(uint64_t now, Address from, const net::play_up::Enter& m);
     void ask(uint64_t now, const std::string& who, Player& p, const net::play_up::Ask& m);
     void introduce(uint64_t now, const std::string& who, Player& p);
-    void inside(const std::string& who, const Player& p);
+    void sheet(uint64_t now, const std::string& who, Player& p);
+    void inside(const Player& p);
     void order(uint64_t now, const net::Order& o);
-    bool open(uint64_t scene, const net::Order& o);
+    bool open(uint64_t now, uint64_t scene, const net::Order& o);
     void remove(const std::string& who, const char* why);
     std::string dossier(const Player& p) const;
     std::string zone_at(const Field& f, double x) const;
+    static Spot place(const Field& f, const std::string& zone);
+    Id join(Field& f, std::string key, Player& p, const std::string& name, const Spot& at);
+    void put(Player& p, const Spot& at);
     uint64_t fact(uint64_t now, const std::string& who, const char* kind, std::vector<net::Value> args);
     void notes(uint64_t now, uint64_t scene, Field& f);
     void struck(uint64_t now, const std::string& who, Player& p, bool gave);
+    void fall(uint64_t now, const std::string& who, Player& p);
+    void lead(uint64_t now, const std::string& who, Player& p);
+    void watch(uint64_t now, const std::string& who, Player& p);
     void delve(uint64_t now, uint64_t scene, Field& f);
     static void clear(Field& f);
     void noted(uint64_t now, const net::Order& o);
+    void fought(uint64_t now, uint64_t scene, Field& f, const net::Order& o);
     void show(uint64_t scene, const Field& f);
-    std::vector<std::string> present(uint64_t scene) const;
+    std::vector<std::string> crowd(uint64_t scene) const;
 };
 
 }  // namespace aelyra::host

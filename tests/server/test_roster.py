@@ -278,7 +278,7 @@ class Heroes(unittest.TestCase):
         self.assertIn("introuvable", d.act(friend, "bank.send", who, 100, g.bank.fee(100), "gift")[2])
 
     def test_changer_d_arme_garde_la_personne(self):
-        """L'école de la fiche suit l'arme ; le corps, le nom et la voie, jamais. Le Royaume l'apprend une fois."""
+        """L'école de la fiche suit l'arme, et la voie suit celle qu'on a prise ; le corps et le nom, jamais. Le Royaume l'apprend une fois."""
         d, who = self.d, self.born("a", "Nérissane", "staff", "yin")["id"]
         d.tell("online", who=who)
         d.good(d.fact(who, "sheet", "staff", 1))
@@ -286,8 +286,12 @@ class Heroes(unittest.TestCase):
         d.good(d.fact(who, "sheet", "bow", 4))
         self.assertEqual([m for name, m in d.last if name == "hero"], [{"who": who, "account": "a", "hero": {"name": "Nérissane", "body": "staff", "school": "bow", "voie": "yin", "look": b""}}])
         self.assertEqual({k: self.d.good(d.ask("@a", "heroes"))["heroes"][0][k] for k in ("hero", "school", "voie", "level")}, {"hero": "staff", "school": "bow", "voie": "yin", "level": 4})
-        d.good(d.fact(who, "sheet", "bow", 5))
+        d.good(d.fact(who, "sheet", "bow", 5, "yin"))
         self.assertFalse(any(name == "hero" for name, _ in d.last))
+        d.good(d.fact(who, "sheet", "bow", 5, "kwang"))
+        self.assertEqual([(m["hero"]["body"], m["hero"]["school"], m["hero"]["voie"]) for name, m in d.last if name == "hero"], [("staff", "bow", "kwang")])
+        self.assertFalse(d.fact(who, "sheet", "bow", 5, "Kwang")[0], "l'identifiant, pas le nom de l'histoire")
+        self.assertEqual(d.good(d.ask("@a", "heroes"))["heroes"][0]["voie"], "kwang")
 
     def test_le_livre_redemarre(self):
         """Il ne connaît plus personne : le Royaume lui redit ses personnages, et leurs noms restent pris."""

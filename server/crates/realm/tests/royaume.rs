@@ -668,6 +668,29 @@ fn la_regle_ouvre_une_route_et_la_referme() {
 }
 
 #[test]
+fn partir_a_terre_fait_reprendre_au_refuge() {
+    let (mut w, zone, ledger) = World::open();
+    // Tombée ; la règle l'emmène ailleurs. Son jeu se ferme avant la porte, ou bien après qu'elle est restée sur place trop longtemps.
+    for (n, stays, region, door) in [(1, 0, "cindre", "refuge:cindre"), (2, 60_000, "orea", "")] {
+        let (me, who) = (w.enter(n), format!("c:p{n}"));
+        let (_, epoch, _) = w.held(&who);
+        let asked = w.fact(zone, ledger, u64::from(n), (&who, epoch), "fell", &[]).unwrap();
+        w.from_ledger(ledger, LedgerUp::Did { n: asked, ok: true, result: Value::Map(vec![("wake".into(), Value::Text("cindre".into()))]), why: String::new() });
+        w.wait(stays);
+        w.leave(me);
+        w.zones.get_mut(&zone).unwrap().people.remove(&who);
+        w.from_zone(zone, ZoneUp::Gone { who: who.clone(), epoch, exit: Exit::Quit, dossier: Dossier { epoch, rev: 2, state: b"sortie".to_vec() } });
+        w.wait(300_000);
+        w.hear::<ZoneDown>(zone);
+        w.enter(n);
+        assert_eq!(w.region(&who), region);
+        let doors: Vec<String> = w.hear::<ZoneDown>(zone).into_iter().filter_map(|m| if let ZoneDown::Expect { door, .. } = m { Some(door) } else { None }).collect();
+        assert_eq!(doors, [door]);
+        assert!(w.door(&who, "refuge").is_some(), "la route ne sert qu'une fois");
+    }
+}
+
+#[test]
 fn une_decision_de_l_equipe_a_toujours_une_reponse_et_une_seule() {
     let (mut w, _, ledger) = World::open();
     let answers = |w: &mut World| -> Vec<(u64, bool, String)> {

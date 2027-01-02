@@ -1,18 +1,27 @@
 // Hôte de zone d'essai.   zone_host réglages.json
 //
 // Réglages : {"realm": 7102, "id": "z1", "keys": "keys", "design": "design/data", "port": 7201, "slots": 4,
-//             "regions": [], "beasts": 300, "level": 1}. Les chemins partent du dossier du fichier. Tout reste sur la machine.
+//             "regions": [], "beasts": 300, "level": 1, "sky": true, "arsenal": false}. Les chemins partent du dossier du fichier.
+//             Tout reste sur la machine.
+#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <sys/file.h>
 #include <sys/random.h>
 #include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <chrono>
 #include <cinttypes>
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <sstream>
 
 #include "../net/greeting.h"
+#include "../net/sha256.h"
 #include "host.h"
 #include "line.h"
 #include "zone/tables.h"
@@ -22,8 +31,14 @@ using namespace aelyra;
 namespace {
 
 volatile sig_atomic_t stopping = 0;
+constexpr uint64_t kPatience = 20000;  // un arrêt demandé n'attend pas plus longtemps un Royaume qui ne répond pas
 
-uint64_t steady() { return uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()); }
+// En microsecondes, temps de veille compris : une machine virtuelle mise en pause se réveille avec un bail fini, et doit le savoir.
+uint64_t steady() {
+    timespec t = {};
+    ::clock_gettime(CLOCK_BOOTTIME, &t);
+    return uint64_t(t.tv_sec) * 1000000 + uint64_t(t.tv_nsec) / 1000;
+}
 uint64_t wall() { return uint64_t(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count()); }
 
 // Le générateur du système, par paquets : un appel noyau pour 512 tirages.
@@ -43,9 +58,14 @@ net::Digest nonce() {
     return d;
 }
 
+// Comme le fait SSH, refuse une clé que d'autres comptes peuvent lire. Un secret remis par systemd (LoadCredential) est lisible par
+// le groupe du service, et par lui seul.
 bool read_key(const std::filesystem::path& path, net::Digest& key) {
     struct stat s = {};
-    if (::stat(path.c_str(), &s) || (s.st_mode & 077)) return false;  // lisible par d'autres comptes : refusée, comme le fait SSH
+    std::error_code no;
+    const char* lent = std::getenv("CREDENTIALS_DIRECTORY");
+    const bool mine = lent && *lent && std::filesystem::weakly_canonical(path, no).parent_path() == std::filesystem::weakly_canonical(lent, no);
+    if (::stat(path.c_str(), &s) || (s.st_mode & (mine ? 037 : 077))) return false;
     const std::string text = slurp(path);
     const auto digit = [](char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1; };
     if (text.size() < 64) return false;
@@ -56,6 +76,54 @@ bool read_key(const std::filesystem::path& path, net::Digest& key) {
     }
     return true;
 }
+
+// Un seul serveur par nom et par dossier de clés. Chaque naissance se note à côté du verrou : qui le tient sait que les précédents sont
+// morts, et le Royaume peut replacer leur monde sans attendre la fin de leur bail. Une note venue d'une autre machine ne prouve rien.
+class Births {
+public:
+    std::vector<uint64_t> past;
+
+    bool open(const std::filesystem::path& path) {
+        fd_ = ::open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+        if (fd_ < 0 || ::flock(fd_, LOCK_EX | LOCK_NB)) return false;
+        std::istringstream rows(slurp(path));
+        std::string mark;
+        std::getline(rows, mark);
+        if (mark == mark_) for (uint64_t birth; rows >> birth;) past.push_back(birth);
+        return true;
+    }
+    // Plus grande que toutes les autres, même si l'horloge a reculé entre-temps.
+    uint64_t born(uint64_t wall) {
+        const uint64_t birth = past.empty() ? wall : std::max(wall, past.back() + 1);
+        std::string text = mark_ + "\n";
+        const size_t from = past.size() > 15 ? past.size() - 15 : 0;
+        for (size_t i = from; i < past.size(); ++i) text += std::to_string(past[i]) + "\n";
+        text += std::to_string(birth) + "\n";
+        // Écrite avant d'être annoncée : une naissance que personne n'a notée ne pourrait jamais être déclarée morte.
+        if (::ftruncate(fd_, 0) || ::pwrite(fd_, text.data(), text.size(), 0) != ssize_t(text.size()) || ::fsync(fd_)) return 0;
+        return birth;
+    }
+
+private:
+    int fd_ = -1;  // gardé ouvert : le système rend le verrou quand le processus meurt, même tué net
+    std::string mark_ = machine();
+
+    // Un clone garde l'identifiant du système, pas l'adresse de sa carte réseau.
+    static std::string machine() {
+        std::vector<std::string> cards;
+        std::error_code no;
+        for (auto& card : std::filesystem::directory_iterator("/sys/class/net", no)) if (card.path().filename() != "lo") cards.push_back(slurp(card.path() / "address"));
+        std::sort(cards.begin(), cards.end());
+        std::string all = "aelyra zone|" + slurp("/etc/machine-id");
+        if (all.size() < 32) all += std::to_string(dice());  // sans identifiant, aucune machine ne se reconnaît, pas même celle-ci
+        for (auto& card : cards) all += "|" + card;
+        std::string hex;
+        net::Sha256 hash;
+        hash.add(all);
+        for (uint8_t b : hash.end()) for (int n : {b >> 4, b & 15}) hex += "0123456789abcdef"[n];
+        return hex.substr(0, 32);
+    }
+};
 
 std::map<std::string, host::Land> read_lands(const Json& network) {
     std::map<std::string, host::Land> out;
@@ -88,9 +156,16 @@ int main(int argc, char** argv) {
     s.slots = uint8_t(raw["slots"].num(1));
     s.beasts = int(raw["beasts"].num(300));
     s.level = int(raw["level"].num(1));
+    s.sky = !raw.find("sky") || raw["sky"].truthy();
+    s.arsenal = raw["arsenal"].truthy();
     for (auto& r : raw["regions"].items) s.regions.push_back(r.str());
     net::Digest key;
     if (!read_key(home / raw["keys"].str() / ("zone-" + s.zone + ".key"), key)) return fail("clé absente, illisible ou lisible par d’autres comptes");
+    Births births;
+    if (!births.open(home / raw["keys"].str() / ("zone-" + s.zone + ".births"))) return fail("un autre serveur porte déjà ce nom avec ces clés");
+    s.past = births.past;
+    const uint64_t boot = births.born(wall());
+    if (!boot) return fail("naissance impossible à noter : disque plein ou en lecture seule");
     Library library;
     std::string error;
     if (!library.load(read_tables(design), error)) return fail(error);
@@ -110,7 +185,7 @@ int main(int argc, char** argv) {
     ::sigaction(SIGINT, &quit, nullptr);
 
     const auto lands = read_lands(network);
-    host::Host host(library, lands, s, wall(), dice);
+    host::Host host(library, lands, s, boot, dice);
     host::Line line;
     std::unique_ptr<net::Greeting> greeting;
     bool proven = false;
@@ -120,11 +195,17 @@ int main(int argc, char** argv) {
     std::vector<std::string> heard;
     std::printf("{\"kind\":\"prêt\",\"zone\":\"%s\",\"port\":%u}\n", s.zone.c_str(), s.port);
     const auto totals = [&] {
-        std::printf(",\"kills\":%" PRIu64 ",\"facts\":%" PRIu64 ",\"noted\":%" PRIu64 ",\"refused\":%" PRIu64 ",\"owed\":%zu,\"entered\":%" PRIu64 ",\"forged\":%" PRIu64 ",\"fights\":%" PRIu64 "}\n",
-                    host.count.kills, host.count.facts, host.count.noted, host.count.refused, host.link.owed(), host.count.entered, host.count.forged, host.count.fights);
+        std::printf(",\"kills\":%" PRIu64 ",\"facts\":%" PRIu64 ",\"noted\":%" PRIu64 ",\"refused\":%" PRIu64 ",\"owed\":%zu,\"entered\":%" PRIu64 ",\"forged\":%" PRIu64 ",\"fights\":%" PRIu64 ",\"falls\":%" PRIu64 "}\n",
+                    host.count.kills, host.count.facts, host.count.noted, host.count.refused, host.link.owed(), host.count.entered, host.count.forged, host.count.fights, host.count.falls);
     };
 
-    while (!stopping) {
+    for (uint64_t leaving = 0;;) {
+        if (stopping && !leaving) {  // plus personne n'entre ; chacun repart avec son dossier, et l'on s'éteint quand le Royaume a tout lu
+            leaving = now();
+            host.link.stop(leaving);
+            host.obey(leaving);
+        }
+        if (leaving && (host.link.empty() || now() >= leaving + kPatience)) break;
         if (line.fd() < 0 && now() >= redial && line.dial(uint16_t(raw["realm"].num()))) {
             greeting = std::make_unique<net::Greeting>(net::Role::Zone, s.zone, key, nonce());
             proven = false;
@@ -148,7 +229,7 @@ int main(int argc, char** argv) {
                 line.close();
                 if (proven) { host.link.disconnected(now()); wait = 250; }
                 proven = false;
-                redial = now() + wait * (80 + dice() % 41) / 100;
+                redial = std::max(now() + wait * (80 + dice() % 41) / 100, host.link.call_at);
                 std::printf("{\"kind\":\"lien perdu\",\"retry_ms\":%" PRIu64 "}\n", wait);
                 wait = std::min<uint64_t>(4000, wait * 2);
             }
@@ -200,5 +281,5 @@ int main(int argc, char** argv) {
     }
     std::printf("{\"kind\":\"fin\",\"players\":%zu", host.players());
     totals();
-    return 0;
+    return host.link.empty() ? 0 : 3;
 }

@@ -19,7 +19,7 @@ import tempfile
 import threading
 import time
 
-from server.ledger.link import Socket
+from server.ledger.link import Lost, Socket
 from server.wire import Contract
 from tools.world.ronde import Ronde
 
@@ -27,6 +27,16 @@ ROOT = Path(__file__).resolve().parents[2]
 BIN = Path(os.environ.get("AELYRA_BIN", ROOT / "server" / "target" / "debug"))
 ZONE = Path(os.environ.get("AELYRA_ZONE", ROOT / "native" / "host" / "build" / "zone_host"))
 C, PLAY = Contract(), Contract(ROOT / "tests" / "net" / "play.json")
+
+
+class Refused(AssertionError):
+    """Ce ticket ne vaut rien ici, ou ne vaut plus rien."""
+
+
+def name(n):
+    """Un pseudo par joueur, que personne ne confondra avec un autre."""
+    n = n * 40503 % 65536
+    return "".join("ba ce du fo ga he ju ko me na pe ru sa to va ze".split()[n >> 4 * i & 15] for i in range(4)).capitalize()
 
 
 def free_port():
@@ -105,17 +115,25 @@ class Rig:
         (self.dir / name).write_text(json.dumps(settings), "utf-8")
         return self.dir / name
 
-    def add_ledger(self, name="livre", program="server.ledger"):
-        self.realmd("cle", self.keys / ("ledger-%s.key" % name))
-        path = self.write(name + ".json", {"realm": "127.0.0.1:%d" % self.services, "id": name, "keys": "keys", "design": str(self.design)})
+    def add_ledger(self, name="livre", program="server.ledger", apart=False):
+        """`apart` : avec son propre dossier de clés, comme sur une autre machine. Un seul grand livre tourne par dossier."""
+        key, keys = self.keys / ("ledger-%s.key" % name), "keys"
+        self.realmd("cle", key)
+        if apart:
+            keys += "-" + name
+            (self.dir / keys).mkdir(mode=0o700)
+            shutil.copy(key, self.dir / keys)
+        path = self.write(name + ".json", {"realm": "127.0.0.1:%d" % self.services, "id": name, "keys": keys, "design": str(self.design)})
         self.how[name] = [sys.executable, "-m", program, path]
 
-    def add_zone(self, name="z1", slots=8, regions=(), beasts=300, level=1, cable=False):
+    def add_zone(self, name="z1", slots=8, regions=(), beasts=300, level=1, cable=False, sky=False, arsenal=True):
+        """`sky` : la nuit tombe, et les bêtes y sont plus dures ; un essai n'en veut pas par surprise. `arsenal` : chacun reçoit
+        l'arme de départ de chaque école."""
         self.realmd("cle", self.keys / ("zone-%s.key" % name))
         if cable:
             self.cables[name] = Cable(self.services)
         path = self.write(name + ".json", {"realm": self.cables[name].port if cable else self.services, "id": name, "keys": "keys", "design": str(self.design), "port": free_port(), "slots": slots,
-                                           "regions": list(regions), "beasts": beasts, "level": level})
+                                           "regions": list(regions), "beasts": beasts, "level": level, "sky": sky, "arsenal": arsenal})
         self.how[name] = [ZONE, path]
 
     # -- vie et mort d'un programme ----------------------------------------------------------
@@ -134,7 +152,7 @@ class Rig:
     def stop(self, name):
         p = self.running.pop(name)
         p.terminate()
-        return p.wait(20)
+        return p.wait(30)
 
     def close(self):
         for cable in self.cables.values():
@@ -198,35 +216,48 @@ class Rig:
     # -- joueurs -------------------------------------------------------------------------------
     def passport(self, n):
         if n not in self.passports:
-            self.passports[n] = bytes.fromhex(self.realmd("passeport", self.dir / "issuer.key", "compte %d" % n, "c:p%d" % n, "Joueur %d" % n, "12"))
+            self.passports[n] = bytes.fromhex(self.realmd("passeport", self.dir / "issuer.key", "compte-%d" % n, "12"))
         return self.passports[n]
 
     def player(self, n=1):
-        return self.until(lambda: Player(self.players, self.passport(n)))
+        return self.until(lambda: Player(self.players, self.passport(n), n))
 
 
 class Player:
     """Un joueur, côté Royaume seulement : ce que son jeu envoie et reçoit par la WebSocket."""
 
-    def __init__(self, port, passport):
-        self.port, self.passport, self.n, self.acts, self.game = port, passport, 0, {}, None
+    def __init__(self, port, passport, number=1):
+        self.port, self.passport, self.number, self.n, self.acts, self.game, self.who = port, passport, number, 0, {}, None, None
+        self.open, self.pen = True, threading.Lock()
         self.connect()
+        threading.Thread(target=self.beat, daemon=True).start()
+
+    def beat(self):
+        """Un jeu ouvert parle toujours au Royaume, même quand l'essai regarde ailleurs."""
+        while self.open:
+            time.sleep(10)
+            with suppress(OSError, Lost):
+                self.send("ping", t=0)
 
     def connect(self):
+        """Comme le vrai jeu : dit qui il joue avant tout le reste, puis renvoie la même clé pour ce qui attendait une réponse."""
         self.line, self.seen = Socket("127.0.0.1", self.port, wait=10), deque(maxlen=5000)
         self.send("hello", contract=C.hash, passport=self.passport)
         self.me = self.hear("welcome")
-        for key, act in self.acts.items():         # sans réponse avant la coupure : la même clé repart
+        if self.game:
+            self.send("enter", who=self.who)
+        for key, act in self.acts.items():
             self.send("act", key=key, **act)
 
     def back(self, rig):
-        """Comme le vrai jeu après une coupure : le même passeport, dès que le Royaume répond."""
+        """Après une coupure : le même passeport, dès que le Royaume répond."""
         self.line.close()
         rig.until(lambda: self.connect() or True)
         return self
 
     def send(self, name, **fields):
-        self.line.send((C.encode("client_up", name, fields),))
+        with self.pen:
+            self.line.send((C.encode("client_up", name, fields),))
 
     def read(self, until):
         """Range dans `seen` ce qui arrive avant cette heure."""
@@ -251,21 +282,44 @@ class Player:
             self.read(end)
         return found[1]
 
-    def enter(self, seconds=30, class_id="blade"):
-        """Demande une place, puis rejoint le serveur de zone avec le ticket reçu."""
-        self.send("enter")
-        return self.follow(seconds, class_id)
+    def born(self, school, voie):
+        """Le personnage de ce compte, ou un nouveau s'il n'en a pas encore."""
+        mine = self.ask("heroes")[1]["heroes"]
+        if mine:
+            return mine[0]["id"]
+        ok, result, why = self.act("hero.create", name(self.number), school, voie, "")
+        assert ok, why
+        return result["hero"]["id"]
 
-    def follow(self, seconds=30, class_id="blade"):
-        self.game = Game(self.hear("seat", seconds), class_id)
+    def enter(self, seconds=30, school="blade", voie="kwang"):
+        """Choisit son personnage, puis rejoint le serveur de zone avec le ticket reçu."""
+        self.who = self.who or self.born(school, voie)
+        self.send("enter", who=self.who)
+        self.hear("playing", seconds, who=self.who)
+        return self.follow(seconds)
+
+    def follow(self, seconds=30):
+        """Rejoint la dernière place donnée. Un ticket plus ancien ne vaut plus rien : la zone le refuse, et l'on attend le suivant."""
+        end = time.monotonic() + seconds
+        while True:
+            seat = self.hear("seat", max(.1, end - time.monotonic()))
+            while newer := self.take("seat"):
+                seat = newer[1]
+            try:
+                self.game = Game(seat)
+                break
+            except Refused:
+                if time.monotonic() > end:
+                    raise
         self.hear("placed", seconds)
         return self.game
 
     def party(self, act, other):
         self.send("party", act=act, who=other)
 
-    def travel(self, door, seconds=30):
-        """Marche jusqu'à une porte et la passe. Rend la raison d'un refus, ou rien. Une créature qui s'accroche fait attendre."""
+    def travel(self, door, seconds=90):
+        """Marche jusqu'à une porte et la passe. Rend la raison d'un refus, ou rien. Une créature qui s'accroche fait attendre, une
+        région qui dormait aussi."""
         g, end = self.game, time.monotonic() + seconds
         at = next((d for d in g.at["doors"] if d["id"] == door), None)
         while True:
@@ -273,11 +327,11 @@ class Player:
                 g.walk_to(at["x"], at["y"], 2)
             no = g.ask("door", door)
             if no is None:
-                self.follow(seconds)
+                self.follow(30)
                 return None
-            if no[2] not in ("Tu te bats encore.", "Encore un instant.") or time.monotonic() > end:
+            if not (no[2] in ("Tu te bats encore.", "Encore un instant.") or "s’éveille" in no[2]) or time.monotonic() > end:
                 return no[2]
-            g.fight(1)
+            g.fight(.5, reach=6)
 
     def day(self):
         return (self.me["server_ms"] - self.me["opened_ms"]) // 86_400_000
@@ -321,6 +375,7 @@ class Player:
 
     def close(self):
         """Quitte le jeu : son serveur de zone d'abord, le Royaume ensuite."""
+        self.open = False
         if self.game:
             self.game.close()
         self.line.close()
@@ -329,19 +384,22 @@ class Player:
 class Game:
     """Le même joueur, côté serveur de zone : son ticket, puis des datagrammes."""
 
-    def __init__(self, seat, class_id="blade"):
+    def __init__(self, seat):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.connect((seat["address"], seat["port"]))
         self.sock.settimeout(.25)
         self.seq, self.n, self.state, self.told, self.out, self.seat = 0, 0, None, {}, None, seat
         nonce = os.urandom(16)
-        self.hello = PLAY.encode("play_up", "enter", {"ticket": seat["ticket"], "nonce": nonce, "class_id": class_id,
+        self.hello = PLAY.encode("play_up", "enter", {"ticket": seat["ticket"], "nonce": nonce,
                                                       "mac": hmac.digest(seat["key"], b"aelyra/1 partie." + seat["ticket"] + nonce, "sha256")})
-        self.at, self.going = None, (0, 0)
+        self.at, self.going = None, (0, 0, False)
         end = time.monotonic() + 10
         while self.at is None:
-            assert time.monotonic() < end and self.out is None, self.out
-            self.sock.send(self.hello)
+            if self.out is not None:
+                raise Refused(self.out)
+            assert time.monotonic() < end, "la zone ne répond pas"
+            with suppress(OSError):
+                self.sock.send(self.hello)
             self.pump()
         threading.Thread(target=self.beat, daemon=True).start()
 
@@ -377,10 +435,10 @@ class Game:
         with suppress(OSError):                    # serveur mort, ou partie déjà quittée
             self.sock.send(PLAY.encode("play_up", name, {"token": self.at["token"], **fields}))
 
-    def move(self, dx, dy):
-        self.going = dx, dy
+    def move(self, dx, dy, sprint=False):
+        self.going = dx, dy, sprint
         self.seq += 1
-        self.up("move", seq=self.seq, dx=dx, dy=dy, sprint=False)
+        self.up("move", seq=self.seq, dx=dx, dy=dy, sprint=sprint)
 
     def walk_to(self, x, y, near=2.0, seconds=60):
         end = time.monotonic() + seconds
@@ -390,7 +448,7 @@ class Game:
                 dx, dy = x - self.state["x"], y - self.state["y"]
                 if math.hypot(dx, dy) <= near:
                     break
-                self.move(dx, dy)
+                self.move(dx, dy, math.hypot(dx, dy) > near + 4)
         self.move(0, 0)
 
     def ask(self, verb, *args, seconds=15):
@@ -405,8 +463,9 @@ class Game:
             self.pump()
         return self.told.pop(self.n)
 
-    def fight(self, seconds=30, until=lambda g: False):
-        """S'approche de la créature la plus proche et frappe, jusqu'à la condition donnée."""
+    def fight(self, seconds=30, until=lambda g: False, reach=None):
+        """S'approche de la créature la plus proche et frappe, jusqu'à la condition donnée. Avec `reach`, ne s'en prend qu'à celles
+        qui sont plus près que cela, et ne va chercher personne."""
         end = time.monotonic() + seconds
         while time.monotonic() < end and self.out is None and not until(self):
             self.pump()
@@ -416,9 +475,9 @@ class Game:
                 self.ask("rise")
                 continue
             me = self.state
-            foes = [b for b in me["seen"] if b["kin"] == "beast" and b["hp"]]
+            foes = [b for b in me["seen"] if b["kin"] == "beast" and b["hp"] and (reach is None or math.hypot(b["x"] - me["x"], b["y"] - me["y"]) <= reach)]
             if not foes:
-                self.move(1, .2)
+                self.move(*((1, .2) if reach is None else (0, 0)))
                 continue
             foe = min(foes, key=lambda b: math.hypot(b["x"] - me["x"], b["y"] - me["y"]))
             dx, dy = foe["x"] - me["x"], foe["y"] - me["y"]

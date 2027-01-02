@@ -174,11 +174,14 @@ class Roster:
         if account:
             self.w.assign(self.of, account, (*self.of.get(account, ()), who))
 
-    def reschool(self, who, school):
-        """Une autre arme en main : la tenue redevient celle d'origine de cette école, la personne ne change pas."""
+    def change(self, who, school, voie):
+        """Une autre arme en main, ou une autre voie. La personne ne change pas ; avec l'arme, la tenue redevient celle d'origine de
+        cette école."""
         card = self.cards[who]
-        look = self.looks.reschool(card["look"]) if self.looks is not None else b""
-        self.w.assign(self.cards, who, {**card, "school": school, "look": look})
+        look = card["look"]
+        if school != card["school"]:
+            look = self.looks.reschool(look) if self.looks is not None else b""
+        self.w.assign(self.cards, who, {**card, "school": school, "voie": voie, "look": look})
 
     # -- ménage -------------------------------------------------------------------------------
     def tidy(self, days):

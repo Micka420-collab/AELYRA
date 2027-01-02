@@ -16,6 +16,8 @@
 #include <string_view>
 #include <vector>
 
+#include "../net/contract.h"
+
 namespace aelyra::host {
 
 class Line {
@@ -109,7 +111,7 @@ private:
                 for (size_t i = 0; i < wide; ++i) size = size << 8 | uint8_t(in_[start + i]);
                 start += wide;
             }
-            if (size > (64u << 20)) return false;
+            if (size > net::kServiceMessage) return false;
             if (in_.size() < start + size) break;
             const std::string_view body(in_.data() + start, size_t(size));
             const uint8_t kind = first & 15;

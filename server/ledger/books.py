@@ -610,16 +610,17 @@ class Books:
         return self.game.wardrobe.story_mount(who, gift)
 
     # -- faits d'un serveur de zone -----------------------------------------------------------
-    @fact("si")
-    def on_sheet(self, who, class_id, level):
-        """École et niveau, présentés à chaque arrivée, à chaque progrès et à chaque changement d'arme. Rend vrai si l'école de sa
-        fiche vient de changer : la zone n'en laisse changer que hors combat."""
-        need(class_id in self.x.ref.classes and 1 <= level <= 100, "Fiche invalide")
+    @fact("si/s")
+    def on_sheet(self, who, class_id, level, voie=None):
+        """École, niveau et voie, présentés à chaque arrivée, à chaque progrès et à chaque changement d'arme ou de voie. Rend vrai si
+        sa fiche vient de changer : la zone n'en laisse changer que hors combat."""
+        need(class_id in self.x.ref.classes and 1 <= level <= 100 and (voie is None or voie in self.roster.voies), "Fiche invalide")
         self.w.assign(self.sheets, who, {"class_id": class_id, "level": level})
         self.w.assign(self.w.levels, who, level)
-        changed = who in self.roster.cards and self.roster.cards[who]["school"] != class_id
+        card = self.roster.cards.get(who)
+        changed = card is not None and (card["school"], card["voie"]) != (class_id, voie or card["voie"])
         if changed:
-            self.roster.reschool(who, class_id)
+            self.roster.change(who, class_id, voie or card["voie"])
         return changed
 
     @fact("sb")
