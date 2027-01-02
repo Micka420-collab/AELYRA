@@ -97,22 +97,36 @@ def clin(t, x, y, p):
     return h
 
 
+AXE_BEC = S.Axe([(27.0, 0, 37.4), (32.5, 0, 36.3), (36.6, 0, 34.3), (38.9, 0, 31.2), (38.9, 0, 27.9), (37.2, 0, 25.0)], (0, 0, 1), 0.12)
+_hbec = table([(0, 2.2), (0.30, 2.5), (0.55, 2.35), (0.75, 1.85), (0.90, 1.10), (1, 0.30)])
+_ebec = table([(0, 1.7), (0.30, 1.9), (0.55, 1.45), (0.75, 1.0), (0.90, 0.55), (1, 0.18)])
+
+
+def bec(p):
+    """Étrave : la quille passe par-dessus la proue et finit en bec de corne, tranchant devant, pour gratter les racines."""
+    a, cote, h, bout, _ = AXE_BEC.situe(p)
+    e = _ebec(a) * (1 - 0.62 * np.clip(h / _hbec(a), 0, 1) ** 1.3 * lisse(a, 0.25, 0.6))        # la section se pince vers l'avant
+    d = S.section(cote, h, np.maximum(e, 0.10), _hbec(a), 2.0)
+    d = np.where(bout > 0, np.hypot(np.maximum(d, 0), bout) + np.minimum(d, 0), d)
+    return d - 0.10 * np.sin(a * 42.0) * lisse(a, 0.15, 0.3) * lisse(a, 1.0, 0.85)
+
+
 def quille(p):
     """Barre dorsale : bec d'étrave à l'avant, talon relevé et percé à la poupe."""
-    x = np.clip(p[:, 0], -33.0, 39.5)
-    k = crete(np.clip(x, -32, 35)) - 0.055 * np.maximum(x - 31, 0) ** 2
+    x = np.clip(p[:, 0], -33.0, 33.0)
+    k = crete(np.clip(x, -32, 35))
     talon = 5.4 * lisse(x, -9.0, -28.5) ** 1.5
-    haut = 2.6 + talon - 0.9 * lisse(x, 24, 37)
+    haut = 2.6 + talon - 0.9 * lisse(x, 24, 33)
     haut = haut - 0.7 * lisse(cretes(np.column_stack([x, 0 * x, 0 * x]), 6.0, 2, GRAINE + 5), 0.35, 0.85)
     dz = p[:, 2] - k
-    demi = 1.75 - 0.55 * lisse(dz, 0.5, 4.0) + 0.45 * lisse(x, 24, 33) - 0.9 * lisse(x, 34, 39.5)
-    bout = p[:, 0] - (38.8 - 0.30 * np.maximum(dz + 2.0, 0) ** 1.15)
+    demi = 1.75 - 0.55 * lisse(dz, 0.5, 4.0)
     arriere = -31.0 - p[:, 0] + 0.22 * np.maximum(dz, 0)
-    q = np.column_stack([np.maximum(bout, arriere), np.abs(p[:, 1]) - demi, dz - haut]) + 0.55
+    q = np.column_stack([np.maximum(p[:, 0] - 31.5, arriere), np.abs(p[:, 1]) - demi, dz - haut]) + 0.55
     d = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.55
-    d = S.coupe(d, -(dz + 4.2 + 1.5 * lisse(x, 30, 36)), 0.8)
+    d = S.coupe(d, -(dz + 4.2), 0.8)
     trou = np.hypot(p[:, 0] + 26.6, dz - 4.1) - 1.75
-    return S.retire(d, trou, 0.7)
+    d = S.retire(d, trou, 0.7)
+    return S.fond(d, S.autour(p, (34.0, 0, 32.0), 13.0, bec), 1.6)
 
 
 def etambot(p):
@@ -174,6 +188,22 @@ HANCHES = {"av": (11.0, 16.8, 17.0), "ma": (2.0, 18.0, 16.6), "mr": (-7.2, 17.8,
 EPAULE = np.array([19.0, 13.0, 18.5])
 
 
+# sutures du plastron : (x au milieu, x entre deux hanches)
+SUTURES = np.array([(11.2, 15.4), (6.0, 6.5), (0.6, -2.6), (-4.9, -11.5), (-10.0, -19.5)])
+
+
+def sternites(p):
+    """(distance à la suture la plus proche, montée 0..1 dans la plaque vers l'arrière, numéro de plaque)."""
+    l = np.clip(np.abs(p[:, 1]) / 16.0, 0, 1.15)
+    x = SUTURES[:, 0][None] + (SUTURES[:, 1] - SUTURES[:, 0])[None] * (l ** 1.25)[:, None]
+    e = p[:, :1] - x
+    n = (e < 0).sum(1)                                                       # 0 devant toutes les sutures
+    haut = np.where(n > 0, x[np.arange(len(p)), np.maximum(n - 1, 0)], 24.0)
+    bas = np.where(n < len(SUTURES), x[np.arange(len(p)), np.minimum(n, len(SUTURES) - 1)], -28.0)
+    f = np.clip((haut - p[:, 0]) / np.maximum(haut - bas, 0.5), 0, 1)
+    return np.abs(e).min(1), f, n
+
+
 def dessous(p):
     """Plastron : ventre bombé entre les pattes, un sillon au milieu, une emboîture par patte et par pince."""
     d = S.ellipsoide(p, (-2.0, 0, 25.0), (25.0, 19.5, 12.0))
@@ -188,8 +218,15 @@ def dessous(p):
     dehors = unitaire(np.array([0.8, 1.0, 0.15]))
     d = S.fond(d, S.capsule(q, EPAULE - 7 * dehors + [0, 0, 1.5], EPAULE - 0.4 * dehors, 5.0, 4.2), 1.4)
     d = S.retire(d, S.boule(q, EPAULE + 2.0 * dehors, 3.7), 0.5)
-    ventre = lisse(p[:, 2], 21.0, 16.0) * lisse(y, 13.0, 10.0)
-    return d + ventre * 0.8 * np.exp(-(y / 0.7) ** 2) * lisse(p[:, 0], 14, 8)
+    # sternites : chaque plaque recouvre un peu la suivante ; devant, un bouclier en trapèze
+    s, f, _ = sternites(p)
+    bas = lisse(p[:, 2], 26.0, 21.5) * lisse(y, 16.5, 13.0)
+    d = d + bas * (0.62 * np.exp(-(s / 0.42) ** 2) - 0.30 * f)
+    a, b = np.array([27.0, 3.4]), np.array([11.2, 11.0])
+    n = np.array([b[1] - a[1], a[0] - b[0]]) / np.hypot(*(b - a))
+    v = (np.column_stack([p[:, 0], y]) - a) @ n                                   # négatif dans le bouclier
+    d = d + lisse(p[:, 0], 10.6, 12.0) * lisse(p[:, 2], 27.0, 24.0) * (0.60 * np.exp(-(v / 0.40) ** 2) - 0.40 * lisse(v, 0.0, -0.7) * lisse(v, -9.0, -3.0))
+    return d + bas * 0.75 * np.exp(-(y / 0.55) ** 2) * lisse(p[:, 0], 14, 8)
 
 
 def coque(p):

@@ -112,7 +112,7 @@ std::string describe(const World& w) {
     j.close(']');
     j.key("paths"); j.open('[');
     for (auto& p : w.paths) {
-        j.open('{'); j.kv("id", p.id); j.kv("from", p.from); j.kv("to", p.to); j.kb("main", p.main); j.kb("migrates", p.migrates); j.kb("inside_pvp", p.inside); j.kn("width", p.width); j.kn("length", p.length, 0);
+        j.open('{'); j.kv("id", p.id); j.kv("from", p.from); j.kv("to", p.to); j.kb("main", p.main); j.kb("migrates", p.migrates); j.kb("inside_pvp", p.inside); j.kb("stone", p.stone); j.kn("width", p.width); j.kn("length", p.length, 0);
         j.key("pts"); j.open('['); for (auto& q : p.pts) { j.num(q.x); j.num(q.y); j.num(q.z); } j.close(']');
         j.close('}');
     }
@@ -125,6 +125,19 @@ std::string describe(const World& w) {
     j.close(']');
     j.key("crossings"); j.open('[');
     for (auto& c : w.crossings) { j.open('['); for (double v : {c.a.x, c.a.y, c.a.z, c.b.x, c.b.y, c.b.z, c.width}) j.num(v); j.close(']'); }
+    j.close(']');
+    // Les passerelles de pierre, par leur rang dans `crossings` : le pied de chaque pile.
+    j.key("viaducts"); j.open('[');
+    for (size_t i = 0; i < w.crossings.size(); ++i) if (w.crossings[i].stone) {
+        j.open('{'); j.kn("crossing", double(i), 0); j.key("piers"); j.open('['); for (auto& p : w.crossings[i].piers) { j.num(p.x); j.num(p.y); j.num(p.z); } j.close(']'); j.close('}');
+    }
+    j.close(']');
+    j.key("falls"); j.open('[');
+    for (auto& f : w.falls) { j.open('{'); j.kv("id", f.id); j.kv("name", f.name); j.point("top", f.top); j.list("dir", {f.dir.x, f.dir.y}, 3); j.kn("width", f.width); j.kn("foot", f.foot); j.kb("sea", f.sea); j.close('}'); }
+    j.close(']');
+    // Les arbres posés à la main, que toute scène doit garder quel que soit son profil graphique.
+    j.key("planted"); j.open('[');
+    for (auto& t : w.planted) { j.open('{'); j.kv("plant", t.plant); j.point("p", t.p); j.kn("yaw", t.yaw, 3); j.kn("scale", t.scale, 3); j.close('}'); }
     j.close(']');
     j.key("arches"); j.open('[');
     for (auto& a : w.arches) {
