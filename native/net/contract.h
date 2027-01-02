@@ -12,7 +12,7 @@
 namespace aelyra::net {
 
 constexpr uint32_t kVersion = 1;
-constexpr uint64_t kContract = 0x54f964e7a23f99efull;
+constexpr uint64_t kContract = 0x41371c0669c52048ull;
 
 enum class Role : uint8_t { Zone, Ledger, Voice };
 inline void put(Writer& w, Role v) { w.put(uint8_t(v)); }
@@ -490,7 +490,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace zone_down
 
-// Du grand livre vers le Royaume. `shut` : qui cette personne n'entend plus, et ses réglages de voix ; `silent_ms`, heure où sa voix revient après des signalements.
+// Du grand livre vers le Royaume. `shut` : les comptes que cette personne n'entend plus, et ses réglages de voix ; changer de personnage n'y change rien. `silent_ms`, heure où sa voix revient après des signalements.
 namespace ledger_up {
 
 struct Here { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t boot = 0; };
@@ -506,8 +506,8 @@ inline void put(Writer& w, const Ties& m) { w.text(m.who, 24); w.text(m.guild, 2
 inline void get(Reader& r, Ties& m) { r.text(m.who, 24); r.text(m.guild, 24); r.get(m.party_open_ms); r.get(m.guild_open_ms); }
 
 struct Shut { static constexpr uint8_t kTag = 3; std::string who; std::vector<std::string> muted; std::vector<std::string> blocked; bool voice = false; bool foes = false; uint64_t silent_ms = 0; };
-inline void put(Writer& w, const Shut& m) { w.text(m.who, 24); w.count(m.muted.size(), 500); for (auto& x : m.muted) { w.text(x, 24); } w.count(m.blocked.size(), 500); for (auto& x : m.blocked) { w.text(x, 24); } w.put(m.voice); w.put(m.foes); w.put(m.silent_ms); }
-inline void get(Reader& r, Shut& m) { r.text(m.who, 24); for (size_t n = r.count(500); n && r.ok; --n) { m.muted.emplace_back(); r.text(m.muted.back(), 24); } for (size_t n = r.count(500); n && r.ok; --n) { m.blocked.emplace_back(); r.text(m.blocked.back(), 24); } r.get(m.voice); r.get(m.foes); r.get(m.silent_ms); }
+inline void put(Writer& w, const Shut& m) { w.text(m.who, 24); w.count(m.muted.size(), 500); for (auto& x : m.muted) { w.text(x, 64); } w.count(m.blocked.size(), 500); for (auto& x : m.blocked) { w.text(x, 64); } w.put(m.voice); w.put(m.foes); w.put(m.silent_ms); }
+inline void get(Reader& r, Shut& m) { r.text(m.who, 24); for (size_t n = r.count(500); n && r.ok; --n) { m.muted.emplace_back(); r.text(m.muted.back(), 64); } for (size_t n = r.count(500); n && r.ok; --n) { m.blocked.emplace_back(); r.text(m.blocked.back(), 64); } r.get(m.voice); r.get(m.foes); r.get(m.silent_ms); }
 
 struct Run { static constexpr uint8_t kTag = 4; std::string run; std::string dungeon; std::vector<std::string> members; bool fresh = false; };
 inline void put(Writer& w, const Run& m) { w.text(m.run, 24); w.text(m.dungeon, 32); w.count(m.members.size(), 8); for (auto& x : m.members) { w.text(x, 24); } w.put(m.fresh); }
@@ -635,7 +635,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace voice_up
 
-// Du Royaume vers le relais vocal. `person` porte tout ce que le relais doit savoir d'une personne : chaque changement la redit en entier, et rien d'autre ne l'efface que `leave`. `post`, une place de serveur de zone ; `person.post`, celle qui tient cette personne, zéro si elle n'est nulle part ; ses positions ne comptent que sous `epoch`. `proof` : la clé des reçus, que le Royaume vérifie quand quelqu'un signale une voix.
+// Du Royaume vers le relais vocal. `person` porte tout ce que le relais doit savoir d'une personne : chaque changement la redit en entier, et rien d'autre ne l'efface que `leave`. `post`, une place de serveur de zone ; `person.post`, celle qui tient cette personne, zéro si elle n'est nulle part ; ses positions ne comptent que sous `epoch`. `account`, `muted` et `blocked` : des comptes, sous des nombres tirés par ce Royaume, qui ne disent rien d'autre. `proof` : la clé des reçus, que le Royaume vérifie quand quelqu'un signale une voix.
 namespace voice_down {
 
 struct Hello { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t server_ms = 0; std::array<uint8_t, 32> proof = {}; };
@@ -650,9 +650,9 @@ struct Beat { static constexpr uint8_t kTag = 2; uint32_t n = 0; uint64_t server
 inline void put(Writer& w, const Beat& m) { w.put(m.n); w.put(m.server_ms); }
 inline void get(Reader& r, Beat& m) { r.get(m.n); r.get(m.server_ms); }
 
-struct Person { static constexpr uint8_t kTag = 3; uint32_t seat = 0; std::array<uint8_t, 32> key = {}; std::string who; VoiceOpen open; Bonds ties; bool foes = false; uint64_t silent_ms = 0; uint32_t post = 0; uint64_t epoch = 0; uint64_t scene = 0; std::string zone; std::vector<std::string> muted; std::vector<std::string> blocked; };
-inline void put(Writer& w, const Person& m) { w.put(m.seat); w.raw(m.key); w.text(m.who, 24); put(w, m.open); put(w, m.ties); w.put(m.foes); w.put(m.silent_ms); w.put(m.post); w.put(m.epoch); w.put(m.scene); w.text(m.zone, 32); w.count(m.muted.size(), 500); for (auto& x : m.muted) { w.text(x, 24); } w.count(m.blocked.size(), 500); for (auto& x : m.blocked) { w.text(x, 24); } }
-inline void get(Reader& r, Person& m) { r.get(m.seat); r.raw(m.key); r.text(m.who, 24); get(r, m.open); get(r, m.ties); r.get(m.foes); r.get(m.silent_ms); r.get(m.post); r.get(m.epoch); r.get(m.scene); r.text(m.zone, 32); for (size_t n = r.count(500); n && r.ok; --n) { m.muted.emplace_back(); r.text(m.muted.back(), 24); } for (size_t n = r.count(500); n && r.ok; --n) { m.blocked.emplace_back(); r.text(m.blocked.back(), 24); } }
+struct Person { static constexpr uint8_t kTag = 3; uint32_t seat = 0; std::array<uint8_t, 32> key = {}; std::string who; uint64_t account = 0; VoiceOpen open; Bonds ties; bool foes = false; uint64_t silent_ms = 0; uint32_t post = 0; uint64_t epoch = 0; uint64_t scene = 0; std::string zone; std::vector<uint64_t> muted; std::vector<uint64_t> blocked; };
+inline void put(Writer& w, const Person& m) { w.put(m.seat); w.raw(m.key); w.text(m.who, 24); w.put(m.account); put(w, m.open); put(w, m.ties); w.put(m.foes); w.put(m.silent_ms); w.put(m.post); w.put(m.epoch); w.put(m.scene); w.text(m.zone, 32); w.count(m.muted.size(), 500); for (auto& x : m.muted) { w.put(x); } w.count(m.blocked.size(), 500); for (auto& x : m.blocked) { w.put(x); } }
+inline void get(Reader& r, Person& m) { r.get(m.seat); r.raw(m.key); r.text(m.who, 24); r.get(m.account); get(r, m.open); get(r, m.ties); r.get(m.foes); r.get(m.silent_ms); r.get(m.post); r.get(m.epoch); r.get(m.scene); r.text(m.zone, 32); for (size_t n = r.count(500); n && r.ok; --n) { m.muted.emplace_back(); r.get(m.muted.back()); } for (size_t n = r.count(500); n && r.ok; --n) { m.blocked.emplace_back(); r.get(m.blocked.back()); } }
 
 struct Post { static constexpr uint8_t kTag = 4; uint32_t seat = 0; std::array<uint8_t, 32> key = {}; };
 inline void put(Writer& w, const Post& m) { w.put(m.seat); w.raw(m.key); }

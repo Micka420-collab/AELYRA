@@ -224,8 +224,9 @@ impl Realm {
                 self.tell_bonds(&who);
             }
             LedgerUp::Shut { who, muted, blocked, voice, foes, silent_ms } => {
+                let [muted, blocked] = [muted, blocked].map(|list| list.iter().map(|account| self.number(account)).collect());
                 if let Some(p) = self.people.get_mut(&who) {
-                    (p.muted, p.blocked) = (muted.into_iter().collect(), blocked.into_iter().collect());
+                    (p.muted, p.blocked) = (muted, blocked);
                     (p.voice.on, p.voice.foes, p.voice.silent) = (voice, foes, silent_ms);
                 }
                 self.retune(&who);

@@ -6,6 +6,7 @@ il ne reçoit rien. Aucune fonction de ce module n'enregistre ni ne transporte
 de son. `tests/voice` compare ce module et le relais, cas par cas.
 """
 from bisect import insort
+from collections import Counter
 from math import floor, hypot, isfinite
 
 from .world import need
@@ -85,7 +86,7 @@ class Voice:
         self.w, self.truces, self.r = world, truces, world.rules.voice["rules"]
         self.modes = {m["id"]: m for m in self.r["modes"]}
         self.on, self.foes = {}, {}                # réglages, absents = refus
-        self.muted, self.blocked = {}, {}          # personnage -> personnes coupées ; bloquées
+        self.muted, self.blocked = {}, {}          # compte -> personnages coupés ; bloqués, tels qu'on les a désignés
         # Portée et plein volume de chaque voix, selon le danger de la zone.
         self.spans = {(m, risk): (row["range_m"] * k, row["full_m"] * k) for m, row in self.modes.items() for risk, k in self.r["zone_mult"].items()}
         self.place = Places(max(reach for reach, _ in self.spans.values()))      # tenu par le serveur
@@ -118,11 +119,23 @@ class Voice:
         self._mark(self.blocked, actor, who, on)
 
     def _mark(self, table, actor, who, on):
-        need(who.startswith("c:") and who != actor, "Personne inconnue")
-        now = table.get(actor, frozenset())
+        """Une liste garde le personnage désigné, et vaut de compte à compte : changer de personnage n'y change rien.
+
+        Elle ne dit donc jamais quels personnages vont ensemble."""
+        me = self.account(actor)
+        need(who.startswith("c:") and self.account(who) != me, "Personne inconnue")
+        now = table.get(me, frozenset())
         now = now | {who} if on else now - {who}
         need(len(now) <= 500, "Ta liste est pleine")
-        self.w.assign(table, actor, now or None)
+        self.w.assign(table, me, now or None)
+
+    def _lists(self, table, who, other):
+        them = self.account(other)
+        return any(self.account(p) == them for p in table.get(self.account(who), ()))
+
+    def blocks(self, a, b):
+        """L'une des deux personnes a bloqué l'autre."""
+        return self._lists(self.blocked, a, b) or self._lists(self.blocked, b, a)
 
     def talk(self, actor, mode, channel="near"):
         """Commence à parler, autour de soi, à son groupe ou à sa guilde. Entre soi, on ne crie ni ne murmure.
@@ -167,10 +180,10 @@ class Voice:
         spot = talk and self.place.get(speaker)
         if not spot or speaker in self.channel or "near" not in self.allowed(speaker) or not self.on.get(speaker) or self._silent(speaker):
             return None
-        mode, since = talk
-        if "max_s" in self.modes[mode] and self.w.now - since > self.modes[mode]["max_s"] * SECOND:
-            return None
-        return (*spot, *self.spans[mode, self._risk(speaker)])
+        (mode, since), risk = talk, self._risk(speaker)
+        if "max_s" in self.modes[mode] and (self.w.now - since > self.modes[mode]["max_s"] * SECOND or risk not in self.r["shout_zones"]):
+            return None                            # un cri trop long, ou qui entre dans un lieu sûr
+        return (*spot, *self.spans[mode, risk])
 
     @staticmethod
     def _loud(source, here):
@@ -183,9 +196,7 @@ class Voice:
 
     def _accepts(self, speaker, listener):
         """Réglages de la personne qui écoute, et blocages : ils valent sur tous les canaux."""
-        if speaker == listener or not self.on.get(listener):
-            return False
-        return not (speaker in self.muted.get(listener, ()) or speaker in self.blocked.get(listener, ()) or listener in self.blocked.get(speaker, ()))
+        return speaker != listener and bool(self.on.get(listener)) and not (self._lists(self.muted, listener, speaker) or self.blocks(speaker, listener))
 
     def _permits(self, speaker, listener):
         """Réglages, blocages et camps, pour une voix proche."""
@@ -218,14 +229,16 @@ class Voice:
     def mix(self, listener, sources=None):
         """Voix envoyées à cette personne : son groupe, sa guilde, puis les plus fortes autour, en nombre limité.
 
+        Quelques places restent toujours à celles d'autour : une guilde bavarde ne couvre pas la personne qu'on a devant soi.
         À volume égal, les plus proches. Quand il y a trop de monde, une voix déjà entendue garde sa place tant qu'aucune autre
         n'est nettement plus forte : sans cela, deux voix voisines se couperaient la parole à chaque pas.
         Les droits et les murs coûtent cher : on ne les regarde que pour les voix qui peuvent encore compter."""
         if not self.on.get(listener):
             self.kept.pop(listener, None)
+            self._recall(listener)
             return []
         together = sorted((self.r["channels"].index(c), self.talking[s][1], s) for s, c in self.channel.items() if self._together(s, listener))
-        rows = [(s, 1.0) for _, _, s in together][:self.r["speakers_max"]]
+        rows = [(s, 1.0) for _, _, s in together][:self.r["speakers_max"] - self.r["near_min"]]
         here, near, sources = self.place.get(listener), [], {} if sources is None else sources
         kept, bonus = self.kept.get(listener, ()), self.r["hysteresis"]
         for around in self.place.around(listener):
@@ -252,14 +265,17 @@ class Voice:
         else:
             self.kept.pop(listener, None)
         rows += [(s, -volume) for volume, _, s in found]
+        self._recall(listener, [s for s, _ in rows])
+        return rows
+
+    def _recall(self, listener, voices=()):
+        """Note ces voix, de quoi pouvoir signaler, et oublie celles d'il y a plus de deux minutes, voix ouverte ou non."""
         limit = self.w.now - self.r["report_window_s"] * SECOND
-        heard = {s: at for s, at in self.heard.get(listener, {}).items() if at >= limit}
-        heard.update((s, self.w.now) for s, _ in rows)
+        heard = {s: at for s, at in self.heard.get(listener, {}).items() if at >= limit} | dict.fromkeys(voices, self.w.now)
         if heard:
             self.heard[listener] = heard
         else:
             self.heard.pop(listener, None)
-        return rows
 
     # -- signalement -------------------------------------------------------------------
     def report(self, actor, who):
@@ -313,13 +329,16 @@ class Voice:
         for account, until in list(self.silenced.items()):
             if until <= self.w.now and account not in self.reports:
                 self.w.assign(self.silenced, account, None)
+        for listener in list(self.heard):          # une personne partie ne passe plus par `mix`
+            self._recall(listener)
 
 
 def independent(rows):
-    """Signalements sans groupe ni guilde en commun, choisis dans l'ordre d'arrivée."""
-    seen, kept = set(), []
-    for row in rows:
-        if not seen & row[1]:
-            kept.append(row)
-            seen |= row[1]
+    """Autant de signalements que possible sans groupe ni guilde en commun : d'abord ceux qui en écartent le moins d'autres."""
+    left, kept = list(rows), []
+    while left:
+        many = Counter(tie for row in left for tie in row[1])
+        best = min(left, key=lambda row: (sum(many[tie] > 1 for tie in row[1]), sum(many[tie] for tie in row[1])))
+        kept.append(best)
+        left = [row for row in left if row is not best and best[1].isdisjoint(row[1])]
     return kept

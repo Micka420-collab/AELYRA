@@ -43,6 +43,12 @@ class Native(unittest.TestCase):
         self.assertEqual(number("native/voice/post.h", "every"), 1000 // rules["update_hz"])
         self.assertEqual(number("native/voice/seal.h", "kMost"), number("server/crates/voiced/src/session.rs", "MOST"))
 
+    def test_un_groupe_complet_s_entend_toujours_en_entier(self):
+        """Le groupe passe d'abord, sans toucher aux places gardées pour les voix proches : tous ses autres membres y tiennent."""
+        rules = json.loads((ROOT / "design" / "data" / "voice.json").read_text("utf-8"))["rules"]
+        party = json.loads((ROOT / "design" / "data" / "network.json").read_text("utf-8"))["party"]
+        self.assertLessEqual(party["max"] - 1, rules["speakers_max"] - rules["near_min"])
+
 
 if __name__ == "__main__":
     unittest.main()

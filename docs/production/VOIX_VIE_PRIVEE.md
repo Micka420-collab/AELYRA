@@ -11,7 +11,7 @@ Faire passer la voix de quelqu'un par un serveur est un traitement de données p
 | Le son | Mémoire du relais | Le temps d'une tournée : 10 millisecondes, puis rien. Jamais enregistré, jamais transcrit |
 | Adresse réseau, position, qui entend qui | Mémoire du relais | Le temps de la connexion. Aucun journal ne les écrit |
 | Reçu d'une voix entendue | Le jeu de la personne qui l'a entendue, et lui seul | Deux minutes |
-| Réglages, personnes coupées et bloquées | Le grand livre | Tant que la personne les garde |
+| Réglages, personnages coupés et bloqués | Le grand livre | Tant que la personne les garde |
 | Signalements | Mémoire du grand livre, sans aucun son | Comptés sur 24 heures, effacés au ménage du jour suivant. La durée de garde d'un dossier relu par l'équipe se décide avant l'ouverture |
 | Âge | Nulle part dans le jeu | Le service des comptes n'en tire qu'un permis, qui nomme des canaux |
 

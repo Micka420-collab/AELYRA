@@ -29,8 +29,8 @@ HELD = {"On ne crie pas ici": "place", "Reprends ton souffle": "breath", "Ta voi
 
 
 class Person:
-    def __init__(self, who, seat, epoch):
-        self.who, self.seat, self.epoch = who, seat, epoch
+    def __init__(self, who, account, seat, epoch):
+        self.who, self.account, self.seat, self.epoch = who, account, seat, epoch
         self.scene, self.open, self.at = 1, tuple(CHANNELS), 0
         self.press = None                          # (mode, canal) tant que la touche est tenue
 
@@ -38,17 +38,19 @@ class Person:
 class Match:
     """Une partie écrite des deux côtés à la fois."""
 
-    def __init__(self, seed, people):
+    def __init__(self, seed, people, accounts):
+        """Moins de comptes que de personnes : les premiers en ont deux."""
         self.r, self.g, self.t = Random(seed), Game(RULES, seed=seed), 10_000
         self.v, self.lines, self.want = self.g.voice, [], []
         self.v.allowed = lambda who: self.people[who].open
+        self.g.trails.account = lambda who: "a:%d" % self.people[who].account
         self.count, self.fenced = 0, set()
         self.say("realm", C.encode("voice_down", "hello", {"contract": C.hash, "server_ms": self.t + AHEAD, "proof": bytes(32)}))
         self.say("realm", C.encode("voice_down", "post", {"seat": 1, "key": bytes(32)}))
         self.people = {}
         for i in range(people):
             who = "c:p%02d" % i
-            self.people[who] = Person(who, 100 + i, self.next())
+            self.people[who] = Person(who, 7000 + i % accounts, 100 + i, self.next())
             self.g.world.levels[who] = 10
             self.g.truces.entered[who] = ("star_ridge", 0)
             self.do(self.v.set_voice, who, True, False)
@@ -57,6 +59,10 @@ class Match:
 
     def do(self, rule, *args):
         return self.g.world.apply(rule, *args)
+
+    def folk(self, who):
+        """Tous les personnages de ce compte."""
+        return [x for x, p in self.people.items() if p.account == self.people[who].account]
 
     def next(self):
         self.count += 1
@@ -71,13 +77,14 @@ class Match:
     # -- ce que dirait le Royaume --------------------------------------------------------------------
     def tell(self, who):
         p, v, tr = self.people[who], self.v, self.g.truces
-        ms = lambda hour: 0 if hour is None else round(hour * HOUR)
+        ms, me = lambda hour: 0 if hour is None else round(hour * HOUR), v.account(who)
+        listed = lambda table: sorted({self.people[x].account for x in table.get(me, ())})
         ties = {"party": tr.party_of.get(who) or 0, "leads": False, "guild": self.g.guilds.of.get(who) or "", "party_open_ms": ms(tr.open.get((who, "party"))),
                 "guild_open_ms": ms(tr.open.get((who, "guild"))), "voice": True}
         self.say("realm", C.encode("voice_down", "person", {
-            "seat": p.seat, "key": bytes([p.seat % 256]) * 32, "who": who, "open": {c: c in p.open for c in CHANNELS}, "ties": ties, "foes": bool(v.foes.get(who)),
-            "silent_ms": ms(v.silenced.get(who, 0)), "post": 1 if p.scene else 0, "epoch": p.epoch, "scene": p.scene, "zone": tr.entered[who][0],
-            "muted": sorted(v.muted.get(who, ())), "blocked": sorted(v.blocked.get(who, ()))}))
+            "seat": p.seat, "key": bytes([p.seat % 256]) * 32, "who": who, "account": p.account, "open": {c: c in p.open for c in CHANNELS}, "ties": ties, "foes": bool(v.foes.get(who)),
+            "silent_ms": ms(v.silenced.get(me, 0)), "post": 1 if p.scene else 0, "epoch": p.epoch, "scene": p.scene, "zone": tr.entered[who][0],
+            "muted": listed(v.muted), "blocked": listed(v.blocked)}))
         self.say("talk", p.seat, C.encode("talk_up", "pulse", {"t": 0, "token": 0, "ears": 7}))
 
     def travel(self, who, zone, scene):
@@ -174,7 +181,7 @@ class Match:
 
 def world(seed):
     """Onze personnes : assez peu pour que chaque voix compte, et tout ce qui peut changer change."""
-    m, wall = Match(seed, 11), {}
+    m, wall = Match(seed, 11, 7), {}
     r, v, tr = m.r, m.v, m.g.truces
     v.walls = lambda a, b: wall[frozenset((a, b))]
     names = list(m.people)
@@ -189,6 +196,8 @@ def world(seed):
         for _ in range(r.randrange(1, 5)):
             who, other = r.sample(names, 2)
             now, act = m.g.world.now, r.randrange(12)
+            if act < 2 and other in m.folk(who):
+                continue
             if act == 0:
                 m.do(v.set_mute, who, other, r.random() < .4)
             elif act == 1:
@@ -206,7 +215,7 @@ def world(seed):
             elif act == 5:
                 m.do(v.set_voice, who, True, r.random() < .5)
             elif act == 6:
-                v.silenced[who] = now + r.randrange(0, 2000) / HOUR
+                v.silenced[v.account(who)] = now + r.randrange(0, 2000) / HOUR
             elif act == 7:
                 m.travel(who, r.choice(ZONES), r.choice((0, 1, 1, 1, 1, 2)))
                 continue
@@ -214,7 +223,8 @@ def world(seed):
                 m.people[who].open = opened(v.r, r.choice((None, 9, 14, 15, 40, 40, 40)), r.choice(((), ("party",), ("party", "guild"), CHANNELS)))
             else:
                 continue
-            m.tell(who)
+            for x in m.folk(who):
+                m.tell(x)
         m.fence(wall)
         for who in names:                          # un canal quitté ou fermé arrête la phrase ; le relais le fait, la touche reste tenue
             p = m.people[who]
@@ -234,20 +244,24 @@ def world(seed):
 
 
 def crowd(seed):
-    """Cinquante personnes serrées : douze voix au plus, et celles qu'on entend déjà gardent un peu d'avance."""
-    m = Match(seed, 50)
+    """Cinquante personnes serrées : douze voix au plus, et celles qu'on entend déjà gardent un peu d'avance.
+
+    Une guilde bavarde en fait partie : ses voix et celles du groupe laissent quatre places à celles d'autour."""
+    m = Match(seed, 50, 40)
     r, v, names = m.r, m.v, list(m.people)
-    for who in names[:9]:
+    for who in names[:8]:
         m.g.truces.set_party(who, 5)
+    for who in names[:22]:
         m.g.guilds.of[who] = "g1"
     for who in names:
-        v.blocked[who] = frozenset(r.sample(names, 3))
+        v.blocked[v.account(who)] = frozenset(r.sample([x for x in names if x not in m.folk(who)], 2))
+    for who in names:
         m.tell(who)
     at = {who: [r.uniform(-9, 9), r.uniform(-9, 9), 0.0] for who in names}
     m.move(at, False)
     m.wait(40)
     for i, who in enumerate(names):
-        m.press(who, r.choice(("whisper", "speech", "speech")), {1: "party", 2: "guild"}.get(i, "near"))
+        m.press(who, r.choice(("whisper", "speech", "speech")), "party" if 0 < i < 5 else "guild" if 5 <= i < 18 else "near")
         m.wait(12)                                 # chacun commence à son heure : l'ordre des voix en dépend, des deux côtés
         m.say("tick")
         v.mixes(names)
@@ -280,6 +294,7 @@ class ParityTest(unittest.TestCase):
                     self.assertAlmostEqual(here[s][1], gain, delta=1.0001e-4, msg=(n, step, who, s))
                     seen[channel] += 1
                 seen["pleine"] += len(mix) == 12
+                seen["bavarde"] += sum(c != "near" for c, _ in mix.values()) == 8 and len(mix) == 12
             for who, why in held.items():
                 self.assertEqual(got[who]["held"], why, (n, step, who))
                 seen[why] += 1
@@ -294,6 +309,7 @@ class ParityTest(unittest.TestCase):
     def test_the_same_crowd(self):
         seen = self.replay([crowd(100 + seed) for seed in range(10)])
         self.assertGreater(seen["pleine"], 10_000, "la foule doit dépasser douze voix")
+        self.assertGreater(seen["bavarde"], 5_000, "groupe et guilde doivent remplir leurs huit places")
 
 
 if __name__ == "__main__":

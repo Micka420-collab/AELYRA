@@ -23,9 +23,9 @@ Le son passe par notre propre relais, choisi par Micka le 30 décembre 2026. Les
 
 - **Rien ne s'ouvre tout seul.** La voix s'active une fois, au niveau 5, dans un écran où rien n'est coché d'avance. Le micro ne s'ouvre ensuite que pendant l'appui sur une touche.
 - **Trois touches, trois cercles** : autour de soi, son groupe, sa guilde. Une seule phrase à la fois.
-- **Autour de soi**, trois portées : murmure à 4 mètres, parole à 16, cri à 34. Un mur laisse passer environ un tiers du son. En lieu sûr, la voix porte un quart de moins et l'on ne crie pas.
-- **Douze voix au plus** à la fois : le groupe, puis la guilde, puis les plus fortes autour.
-- **Couper** quelqu'un : je ne l'entends plus, il n'en sait rien. **Bloquer** : plus aucun des deux n'entend l'autre, sur tous les canaux. Les deux sont immédiats.
+- **Autour de soi**, trois portées : murmure à 4 mètres, parole à 16, cri à 34. Un mur laisse passer environ un tiers du son. En lieu sûr, la voix porte un quart de moins et l'on ne crie pas : un cri s'arrête en y entrant.
+- **Douze voix au plus** à la fois : le groupe, puis la guilde, puis les plus fortes autour. Quatre places restent toujours aux voix proches, et un groupe de huit s'entend en entier.
+- **Couper** quelqu'un : je ne l'entends plus, il n'en sait rien. **Bloquer** : plus aucun des deux n'entend l'autre, sur tous les canaux. Les deux sont immédiats, et valent pour tous les personnages de cette personne. Le jeu ne montre que le personnage choisi et ne dit jamais lesquels vont ensemble.
 - **Signaler** une voix entendue il y a moins de deux minutes, sans rien enregistrer : le relais joint à chaque voix un reçu signé, et ce reçu prouve qu'elle a bien été entendue.
 - **Des adversaires** ne s'entendent que si les deux l'ont accepté.
 - Le jeu entier reste jouable sans la voix.
@@ -120,10 +120,10 @@ Rien n'est coché d'avance. Fermer l'écran laisse la voix coupée.
 | Action | Nom affiché | Touche proposée |
 |---|---|---|
 | `parler` | Parler autour de moi | T |
-| `parler_groupe` | Parler à mon groupe | G |
-| `parler_guilde` | Parler à ma guilde | B |
+| `parler_groupe` | Parler à mon groupe | B |
+| `parler_guilde` | Parler à ma guilde | Y |
 
-Les trois sont au même endroit sur un clavier français et un clavier anglais, et libres aujourd'hui. Chacune a deux manières : « maintenir », par défaut, ou « une pression ouvre, une pression ferme ». Dans la seconde, une minute de silence referme le micro.
+Les trois sont libres aujourd'hui, et G reste à l'écran de la guilde. T et B sont au même endroit sur un clavier français, anglais ou allemand ; Y l'est sur les deux premiers. Chacune a deux manières : « maintenir », par défaut, ou « une pression ouvre, une pression ferme ». Dans la seconde, une minute de silence referme le micro.
 
 ### Réglages, Son
 
@@ -228,6 +228,7 @@ De la bouche à l'oreille, avec tous les vrais programmes : 65 ms sur une seule 
 - Une seule machine, pas de vrai réseau, pas de vraie voix, pas de vrai micro. Le réglage de la portée demande des essais dans le jeu.
 - Un seul relais pour tout le monde. Le débit mesuré laisse de la marge ; en avoir plusieurs demandera d'attribuer chaque personne à l'un d'eux et de relier les canaux de groupe.
 - Le service des comptes n'existe pas. En attendant, `aelyra-realmd permis` signe des permis de développement.
+- Couper ou bloquer fait taire tous les personnages d'une personne. Qui bloque l'un d'eux peut donc deviner, en croisant un autre, qu'ils vont ensemble. L'inverse laisserait revenir quelqu'un de bloqué en changeant de personnage.
 - Ni réduction de bruit ni annulation d'écho : au casque, aucun écho ; sur haut-parleurs, la touche maintenue limite les dégâts.
 - Pas de transcription. Elle aiderait les joueurs sourds ou malentendants ; `voice.json` ne la prévoit que sur leur propre machine.
 - `native/voice` demande libopus 1.1.4 au moins et refuse de démarrer avec une version plus ancienne, à cause d'[une lecture hors limites corrigée dans celle-ci](https://opus-codec.org/release/stable/2017/01/20/libopus-1_1_4.html). Celle que fournit Unreal 5.9 reste à lire sur un poste où il est installé.

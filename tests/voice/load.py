@@ -98,7 +98,7 @@ class Realm(threading.Thread):
 def person(realm, n, x, y, talks, channel, party, zone="star_ridge"):
     """Une place chez le Royaume, et la même pour la foule. Chaque lieu a cent personnes au plus, et son serveur de zone."""
     row, post = {"seat": 1000 + n, "key": os.urandom(32), "epoch": 1 + n}, n // CROWD
-    realm.say("voice_down", "person", **row, who="c:%d" % n, open={"near": True, "party": True, "guild": True}, foes=False, silent_ms=0, post=post + 1,
+    realm.say("voice_down", "person", **row, who="c:%d" % n, account=n, open={"near": True, "party": True, "guild": True}, foes=False, silent_ms=0, post=post + 1,
               ties={"party": party, "leads": False, "guild": "", "party_open_ms": 0, "guild_open_ms": 0, "voice": True}, scene=1 + post, zone=zone,
               muted=[], blocked=[])
     return {**row, "key": row["key"].hex(), "post": post, "x": x, "y": y, "talks": talks, "channel": channel}

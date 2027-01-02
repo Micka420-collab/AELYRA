@@ -47,6 +47,7 @@ impl Rig {
             seat,
             key,
             who: who.into(),
+            account: seat as u64,
             open,
             ties,
             foes: false,

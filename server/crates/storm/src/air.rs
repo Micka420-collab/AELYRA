@@ -18,6 +18,14 @@ const INNER: u16 = 19_000;
 
 pub(crate) type Key = [u8; 32];
 
+/// Le compte de chaque jeu. Deux personnages par compte : ce qu'on coupe ou bloque vaut pour les deux.
+fn account(c: usize) -> usize {
+    c / 2
+}
+pub(crate) fn account_name(c: usize) -> String {
+    format!("compte {}", account(c))
+}
+
 pub(crate) enum Ev {
     Birth,
     Ring {
@@ -148,8 +156,8 @@ struct Told {
     on: bool,
     silent: Ms,
     guild: String,
-    muted: BTreeSet<String>,
-    blocked: BTreeSet<String>,
+    muted: BTreeSet<usize>,
+    blocked: BTreeSet<usize>,
 }
 #[derive(Clone, Default, PartialEq)]
 struct Stand {
@@ -164,12 +172,12 @@ pub(crate) struct Truth {
     permit: Past<Option<(Link, VoiceOpen, Ms)>>,
 }
 
-/// Réglages de voix d'une personne, dans le grand livre de l'essai.
+/// Réglages de voix d'une personne, dans le grand livre de l'essai. Les deux listes disent des comptes.
 #[derive(Clone, Default)]
 pub(crate) struct Mood {
     pub guild: String,
-    pub shut: BTreeSet<String>,
-    pub blocked: BTreeSet<String>,
+    pub shut: BTreeSet<usize>,
+    pub blocked: BTreeSet<usize>,
     pub voice: bool,
     pub foes: bool,
     pub silent: Ms,
@@ -179,7 +187,7 @@ impl Mood {
         LedgerUp::Ties { who: who.into(), guild: self.guild.clone(), party_open_ms: 0, guild_open_ms: 0 }
     }
     pub fn shut(&self, who: &str) -> LedgerUp {
-        let list = |s: &BTreeSet<String>| s.iter().cloned().collect();
+        let list = |s: &BTreeSet<usize>| s.iter().map(|a| format!("compte {a}")).collect();
         LedgerUp::Shut { who: who.into(), muted: list(&self.shut), blocked: list(&self.blocked), voice: self.voice, foes: self.foes, silent_ms: self.silent }
     }
 }
@@ -437,10 +445,10 @@ impl Storm {
         {
             let near = c % 7 != 5; // une autre n'a droit qu'à son groupe et à sa guilde
             let until = now + self.rng.within(120_000, 900_000);
-            let account = if self.rng.chance(0.03) { c + 1 } else { c }; // parfois le permis de quelqu'un d'autre
+            let account = account_name(if self.rng.chance(0.03) { c + 2 } else { c }); // parfois le permis de quelqu'un d'autre
             let good = !self.rng.chance(0.03);
             let open = VoiceOpen { near, party: true, guild: c % 5 != 4 };
-            let permit = Gate::Permit { account: format!("compte {account}"), open, expires_ms: until, signature: [good as u8; 64] };
+            let permit = Gate::Permit { account, open, expires_ms: until, signature: [good as u8; 64] };
             self.clients[c].headset.shown = Some(link);
             if let Ok(permit) = permit.encode() {
                 self.tell(c, ClientUp::Voice { permit });
@@ -573,7 +581,7 @@ impl Storm {
         if signature[0] == 0 {
             return Event::Permit { link, permit: None };
         }
-        let mine = account == format!("compte {c}") && self.realm.as_ref().and_then(|r| r.person(&self.clients[c].who)).is_some_and(|p| p.client == Some(link));
+        let mine = account == account_name(c) && self.realm.as_ref().and_then(|r| r.person(&self.clients[c].who)).is_some_and(|p| p.client == Some(link));
         if mine {
             self.truth[c].permit.set(self.now, Some((link, open.clone(), expires_ms)));
         }
@@ -581,13 +589,19 @@ impl Storm {
     }
     /// Note où en est chacun, après chaque événement du Royaume. `books` : ses réglages ont pu changer aussi.
     pub(crate) fn witness(&mut self, books: bool) {
+        // Le Royaume ne garde que des nombres. Un nombre qu'on ne reconnaît pas serait un compte que personne n'a dit.
+        let names: HashMap<u64, usize> = match &self.realm {
+            Some(r) if books => (0..self.clients.len()).map(|c| (r.number(&account_name(c)), account(c))).collect(),
+            _ => HashMap::new(),
+        };
+        let list = |set: &BTreeSet<u64>| set.iter().map(|n| names.get(n).copied().unwrap_or(usize::MAX)).collect();
         for (c, k) in self.clients.iter().enumerate() {
             let p = self.realm.as_ref().and_then(|r| r.person(&k.who));
             let formed = |id: &u64| self.realm.as_ref().and_then(|r| r.party_of(&k.who)).is_some_and(|p| p.formed) && *id != 0;
             let stand = p.map(|p| Stand { client: p.client, party: p.party.filter(formed), scene: p.seat.here() }).unwrap_or_default();
             self.truth[c].stand.set(self.now, stand);
             if books || p.is_none() {
-                let told = p.map(|p| Told { on: p.voice.on, silent: p.voice.silent, guild: p.guild.clone(), muted: p.muted.clone(), blocked: p.blocked.clone() });
+                let told = p.map(|p| Told { on: p.voice.on, silent: p.voice.silent, guild: p.guild.clone(), muted: list(&p.muted), blocked: list(&p.blocked) });
                 self.truth[c].told.set(self.now, Rc::new(told.unwrap_or_default()));
             }
         }
@@ -599,7 +613,7 @@ impl Storm {
         let open = |stand: &Stand, permit: &Option<(Link, VoiceOpen, Ms)>| {
             permit.as_ref().is_some_and(|(link, open, until)| stand.client == Some(*link) && *until > t && wide(open, channel))
         };
-        let (me, him) = (&self.clients[l].who, &self.clients[s].who);
+        let (me, him) = (&account(l), &account(s));
         l != s
             && lt.on
             && st.on
@@ -688,30 +702,35 @@ impl Storm {
         let next = self.rng.within(200, 3000);
         self.push(next, Air_(Ev::Mood));
         let n = self.clients.len() as u64;
-        let (who, other) = (format!("c:p{}", self.rng.below(n)), format!("c:p{}", self.rng.below(n)));
-        let (roll, coin) = (self.rng.below(100), self.rng.chance(0.5));
+        let (c, other) = (self.rng.below(n) as usize, account(self.rng.below(n) as usize));
+        let (who, roll, coin) = (self.clients[c].who.clone(), self.rng.below(100), self.rng.chance(0.5));
         if roll < 5 {
             // Une personne de l'équipe a relu : par le Royaume, comme en vrai.
             self.realm_event(Event::Quiet { who, hours: coin as u16 });
             return;
         }
         let (silence, guild, voice) = (self.now + self.rng.below(60_000), format!("g:{}", self.rng.below(3)), self.rng.chance(0.85));
-        let Some(m) = self.books.moods.get_mut(&who) else { return };
-        let flip = |set: &mut BTreeSet<String>| {
-            if !set.remove(&other) && other != who {
-                set.insert(other.clone());
+        let flip = |set: &mut BTreeSet<usize>| {
+            if !set.remove(&other) && other != account(c) {
+                set.insert(other);
             }
         };
-        match roll {
-            5..15 => m.voice = voice,
-            15..20 => m.foes = coin,
-            20..45 => flip(&mut m.shut),
-            45..75 => flip(&mut m.blocked),
-            75..85 => m.silent = if coin { silence } else { 0 },
-            _ => m.guild = if coin { guild } else { String::new() },
+        // Couper et bloquer valent pour les deux personnages du compte ; le reste, pour un seul.
+        let both = (20..75).contains(&roll);
+        for k in (0..self.clients.len()).filter(|k| *k == c || both && account(*k) == account(c)) {
+            let who = &self.clients[k].who;
+            let Some(m) = self.books.moods.get_mut(who) else { continue };
+            match roll {
+                5..15 => m.voice = voice,
+                15..20 => m.foes = coin,
+                20..45 => flip(&mut m.shut),
+                45..75 => flip(&mut m.blocked),
+                75..85 => m.silent = if coin { silence } else { 0 },
+                _ => m.guild = if coin { guild.clone() } else { String::new() },
+            }
+            let msg = if roll < 85 { m.shut(who) } else { m.ties(who) };
+            self.books_say(msg);
         }
-        let msg = if roll < 85 { m.shut(&who) } else { m.ties(&who) };
-        self.books_say(msg);
     }
     pub(crate) fn books_say(&mut self, msg: LedgerUp) {
         if let (Some(link), Ok(bytes)) = (self.books.link, msg.encode()) {

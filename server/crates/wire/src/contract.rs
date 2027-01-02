@@ -3,7 +3,7 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0x54f964e7a23f99ef;
+pub const CONTRACT: u64 = 0x41371c0669c52048;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Role { Zone, Ledger, Voice }
@@ -1034,7 +1034,7 @@ impl Wire for ZoneDown {
     }
 }
 
-/// Du grand livre vers le Royaume. `shut` : qui cette personne n'entend plus, et ses réglages de voix ; `silent_ms`, heure où sa voix revient après des signalements.
+/// Du grand livre vers le Royaume. `shut` : les comptes que cette personne n'entend plus, et ses réglages de voix ; changer de personnage n'y change rien. `silent_ms`, heure où sa voix revient après des signalements.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LedgerUp {
     Here { contract: u64, boot: u64 },
@@ -1085,8 +1085,8 @@ impl Wire for LedgerUp {
             Self::Shut { who, muted, blocked, voice, foes, silent_ms } => {
                 o.push(3);
                 put_str(o, who, 24)?;
-                put_len(o, muted.len(), 500)?; for x in muted { put_str(o, x, 24)?; }
-                put_len(o, blocked.len(), 500)?; for x in blocked { put_str(o, x, 24)?; }
+                put_len(o, muted.len(), 500)?; for x in muted { put_str(o, x, 64)?; }
+                put_len(o, blocked.len(), 500)?; for x in blocked { put_str(o, x, 64)?; }
                 voice.put(o)?;
                 foes.put(o)?;
                 silent_ms.put(o)?;
@@ -1119,7 +1119,7 @@ impl Wire for LedgerUp {
             0 => Self::Here { contract: u64::get(r)?, boot: u64::get(r)? },
             1 => Self::Did { n: u64::get(r)?, ok: bool::get(r)?, result: Value::get(r)?, why: r.str(240)? },
             2 => Self::Ties { who: r.str(24)?, guild: r.str(24)?, party_open_ms: u64::get(r)?, guild_open_ms: u64::get(r)? },
-            3 => Self::Shut { who: r.str(24)?, muted: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, blocked: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, voice: bool::get(r)?, foes: bool::get(r)?, silent_ms: u64::get(r)? },
+            3 => Self::Shut { who: r.str(24)?, muted: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(64)?); } v }, blocked: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(64)?); } v }, voice: bool::get(r)?, foes: bool::get(r)?, silent_ms: u64::get(r)? },
             4 => Self::Run { run: r.str(24)?, dungeon: r.str(32)?, members: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, fresh: bool::get(r)? },
             5 => Self::Over { run: r.str(24)? },
             6 => Self::World { topic: r.str(24)?, value: Value::get(r)? },
@@ -1284,13 +1284,13 @@ impl Wire for VoiceUp {
     }
 }
 
-/// Du Royaume vers le relais vocal. `person` porte tout ce que le relais doit savoir d'une personne : chaque changement la redit en entier, et rien d'autre ne l'efface que `leave`. `post`, une place de serveur de zone ; `person.post`, celle qui tient cette personne, zéro si elle n'est nulle part ; ses positions ne comptent que sous `epoch`. `proof` : la clé des reçus, que le Royaume vérifie quand quelqu'un signale une voix.
+/// Du Royaume vers le relais vocal. `person` porte tout ce que le relais doit savoir d'une personne : chaque changement la redit en entier, et rien d'autre ne l'efface que `leave`. `post`, une place de serveur de zone ; `person.post`, celle qui tient cette personne, zéro si elle n'est nulle part ; ses positions ne comptent que sous `epoch`. `account`, `muted` et `blocked` : des comptes, sous des nombres tirés par ce Royaume, qui ne disent rien d'autre. `proof` : la clé des reçus, que le Royaume vérifie quand quelqu'un signale une voix.
 #[derive(Clone, Debug, PartialEq)]
 pub enum VoiceDown {
     Hello { contract: u64, server_ms: u64, proof: [u8; 32] },
     Away { why: String },
     Beat { n: u32, server_ms: u64 },
-    Person { seat: u32, key: [u8; 32], who: String, open: VoiceOpen, ties: Bonds, foes: bool, silent_ms: u64, post: u32, epoch: u64, scene: u64, zone: String, muted: Vec<String>, blocked: Vec<String> },
+    Person { seat: u32, key: [u8; 32], who: String, account: u64, open: VoiceOpen, ties: Bonds, foes: bool, silent_ms: u64, post: u32, epoch: u64, scene: u64, zone: String, muted: Vec<u64>, blocked: Vec<u64> },
     Post { seat: u32, key: [u8; 32] },
     Leave { seat: u32 },
 }
@@ -1324,11 +1324,12 @@ impl Wire for VoiceDown {
                 n.put(o)?;
                 server_ms.put(o)?;
             }
-            Self::Person { seat, key, who, open, ties, foes, silent_ms, post, epoch, scene, zone, muted, blocked } => {
+            Self::Person { seat, key, who, account, open, ties, foes, silent_ms, post, epoch, scene, zone, muted, blocked } => {
                 o.push(3);
                 seat.put(o)?;
                 o.extend_from_slice(key);
                 put_str(o, who, 24)?;
+                account.put(o)?;
                 open.put(o)?;
                 ties.put(o)?;
                 foes.put(o)?;
@@ -1337,8 +1338,8 @@ impl Wire for VoiceDown {
                 epoch.put(o)?;
                 scene.put(o)?;
                 put_str(o, zone, 32)?;
-                put_len(o, muted.len(), 500)?; for x in muted { put_str(o, x, 24)?; }
-                put_len(o, blocked.len(), 500)?; for x in blocked { put_str(o, x, 24)?; }
+                put_len(o, muted.len(), 500)?; for x in muted { x.put(o)?; }
+                put_len(o, blocked.len(), 500)?; for x in blocked { x.put(o)?; }
             }
             Self::Post { seat, key } => {
                 o.push(4);
@@ -1357,7 +1358,7 @@ impl Wire for VoiceDown {
             0 => Self::Hello { contract: u64::get(r)?, server_ms: u64::get(r)?, proof: r.raw()? },
             1 => Self::Away { why: r.str(240)? },
             2 => Self::Beat { n: u32::get(r)?, server_ms: u64::get(r)? },
-            3 => Self::Person { seat: u32::get(r)?, key: r.raw()?, who: r.str(24)?, open: VoiceOpen::get(r)?, ties: Bonds::get(r)?, foes: bool::get(r)?, silent_ms: u64::get(r)?, post: u32::get(r)?, epoch: u64::get(r)?, scene: u64::get(r)?, zone: r.str(32)?, muted: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v }, blocked: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v } },
+            3 => Self::Person { seat: u32::get(r)?, key: r.raw()?, who: r.str(24)?, account: u64::get(r)?, open: VoiceOpen::get(r)?, ties: Bonds::get(r)?, foes: bool::get(r)?, silent_ms: u64::get(r)?, post: u32::get(r)?, epoch: u64::get(r)?, scene: u64::get(r)?, zone: r.str(32)?, muted: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(u64::get(r)?); } v }, blocked: { let n = r.len(500)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(u64::get(r)?); } v } },
             4 => Self::Post { seat: u32::get(r)?, key: r.raw()? },
             5 => Self::Leave { seat: u32::get(r)? },
             _ => return Err(Bad::Choice),

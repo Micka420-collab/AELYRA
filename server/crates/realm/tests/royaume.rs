@@ -552,7 +552,7 @@ fn les_blocages_valent_dans_les_deux_sens_et_ne_se_devinent_pas() {
     let (a, b, c) = (links[0], links[1], links[2]);
     w.event(Event::FromLedger {
         link: ledger,
-        msg: LedgerUp::Shut { who: "c:p2".into(), muted: vec!["c:p3".into()], blocked: vec!["c:p1".into()], voice: false, foes: false, silent_ms: 0 },
+        msg: LedgerUp::Shut { who: "c:p2".into(), muted: vec!["compte 3".into()], blocked: vec!["compte 1".into()], voice: false, foes: false, silent_ms: 0 },
     });
     for n in 1..=3 {
         w.event(Event::FromLedger { link: ledger, msg: LedgerUp::Ties { who: format!("c:p{n}"), guild: "g:1".into(), party_open_ms: 0, guild_open_ms: 0 } });
@@ -594,6 +594,27 @@ fn les_blocages_valent_dans_les_deux_sens_et_ne_se_devinent_pas() {
     links.iter().for_each(|l| drop(w.hear::<ClientDown>(*l)));
     w.up(a, say(Channel::Whisper, "joueur 3", "bonjour"));
     assert_eq!([a, b, c].map(|l| phrases(w.hear(l)).len()), [1, 0, 1]);
+}
+
+#[test]
+fn couper_ou_bloquer_vaut_pour_tous_les_personnages_d_un_compte() {
+    let (mut w, _, ledger) = World::open();
+    let (a, b, c) = (w.enter(1), w.enter(2), w.client_as(3, "compte 1")); // a et c : deux personnages de la même personne
+    w.up(c, ClientUp::Enter);
+    let one = || vec!["compte 1".to_string()];
+    for (muted, blocked, there, back) in [(vec![], vec![], true, true), (one(), vec![], false, true), (vec![], one(), false, false)] {
+        w.event(Event::FromLedger { link: ledger, msg: LedgerUp::Shut { who: "c:p2".into(), muted, blocked, voice: false, foes: false, silent_ms: 0 } });
+        for (from, to, name, want) in [(a, b, "c:p2", there), (c, b, "c:p2", there), (b, a, "c:p1", back), (b, c, "c:p3", back)] {
+            w.hear::<ClientDown>(to);
+            w.up(from, say(Channel::Whisper, name, "psst"));
+            w.up(from, say(Channel::Zone, "", "à tous"));
+            assert_eq!(phrases(w.hear(to)), if want { vec!["psst", "à tous"] } else { vec![] }, "de {from} à {to}");
+            w.wait(5000);
+        }
+    }
+    w.hear::<ClientDown>(c);
+    w.up(c, party(PartyAct::Invite, "c:p2"));
+    assert_eq!(refusals(w.hear(c)), ["Cette personne n’est pas joignable."]);
 }
 
 #[test]

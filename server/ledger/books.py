@@ -87,6 +87,7 @@ class Books:
 
         self.sheets = {}                           # personnage -> {"class_id", "level"}, dit par la zone
         self.names, self.accounts = {}, {}         # ce que le Royaume sait d'un passeport
+        self.folk = {}                             # compte, sous son pseudonyme -> ses personnages connus
         self.days = {}                             # personnage -> dernier jour où on l'a vu
         self.present = set()                       # personnages dans le monde en ce moment
         self.told = {}                             # personnage -> derniers liens envoyés au Royaume
@@ -229,7 +230,11 @@ class Books:
         self.game.truces.set_party(who, party or None)
 
     def _online(self, who, name, account):
-        self.names[who], self.accounts[who] = name, account
+        self.names[who], known = name, self.accounts.get(who) == account
+        if not known:
+            self.folk.get(self.pseudonym(who), set()).discard(who)
+            self.accounts[who] = account
+            self.folk.setdefault(self.pseudonym(who), set()).add(who)
         self.w.levels.setdefault(who, 1)
         self.days[who] = int(self.w.now // 24)
         guild = self.game.guilds.of.get(who)
@@ -239,6 +244,10 @@ class Books:
         self.told.pop(who, None)
         self._tell_ties(who)
         self._tell_shut(who)
+        if not known:                              # coupée ou bloquée avant qu'on sache son compte : le Royaume ne compare que des comptes
+            v = self.game.voice
+            for me in {me for table in (v.muted, v.blocked) for me, listed in table.items() if who in listed}:
+                self._tell_account(me)
 
     def _place(self, who, region, run):
         """Où se trouve cette personne, vu du Royaume. Sortir d'un donjon à pied termine l'expédition pour elle ; une panne, non."""
@@ -256,7 +265,7 @@ class Books:
         if who not in self.accounts:
             return self.say("alarm", text="Voix de %s : personnage inconnu, rien n’a changé." % who)
         ok, _, why = self._try("voix", lambda: self.w.apply(self.game.voice.decide, who, hours))
-        self._tell_account(who)
+        self._tell_account(self.pseudonym(who))
         self.say("alarm", text="Voix de %s : %s." % (who, why if not ok else "coupée autour d’elle pour %d h" % hours if hours else "rendue"))
 
     def _clock(self, server_ms):
@@ -297,10 +306,12 @@ class Books:
         if what.startswith("guild.") or what == "truce.damage":
             for p in {who, *(a for a in args if type(a) is str and a in self.names)}:
                 self._tell_ties(p)
-        elif what in ("voice.set", "voice.mute", "voice.block"):
+        elif what == "voice.set":
             self._tell_shut(who)
+        elif what in ("voice.mute", "voice.block"):
+            self._tell_account(self.pseudonym(who))
         elif what == "voice.report" and result:
-            self._tell_account(args[0])
+            self._tell_account(self.pseudonym(args[0]))
             self.say("alarm", text="Voix de %s coupée autour d’elle pour %d h, après des signalements sans lien entre eux. Une personne doit relire." % (args[0], g.voice.r["silence_h"]))
         elif what.startswith("market.sell_"):
             self.board.touch(result)
@@ -337,15 +348,15 @@ class Books:
             self.say("ties", who=who, **ties)
 
     def _tell_shut(self, who):
-        """Qui cette personne n'entend pas, et ce qu'il faut savoir de sa voix : ouverte ou non, aux adversaires, coupée jusqu'à quand."""
-        v = self.game.voice
-        lists = {name: sorted(p for p in table.get(who, ()) if PERSON.fullmatch(p)) for name, table in (("muted", v.muted), ("blocked", v.blocked))}
-        self.say("shut", who=who, **lists, voice=who in v.on, foes=who in v.foes, silent_ms=self._ms(v.silenced.get(v.account(who))))
+        """Les comptes que cette personne n'entend pas, et ce qu'il faut savoir de sa voix : ouverte ou non, aux adversaires, coupée
+        jusqu'à quand."""
+        v, me = self.game.voice, self.pseudonym(who)
+        lists = {name: sorted({self.accounts[p] for p in table.get(me, ()) if p in self.accounts}) for name, table in (("muted", v.muted), ("blocked", v.blocked))}
+        self.say("shut", who=who, **lists, voice=who in v.on, foes=who in v.foes, silent_ms=self._ms(v.silenced.get(me)))
 
-    def _tell_account(self, who):
-        """Une voix coupée ou rendue l'est pour tous les personnages du compte."""
-        account = self.accounts.get(who, who)
-        for p in [p for p, a in self.accounts.items() if a == account]:
+    def _tell_account(self, me):
+        """Une voix coupée ou rendue, une personne que l'on coupe ou bloque : cela vaut pour tous les personnages du compte."""
+        for p in sorted(self.folk.get(me, ())):
             self._tell_shut(p)
 
     def _tell_run(self, run, fresh):

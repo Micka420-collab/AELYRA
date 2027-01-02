@@ -280,7 +280,7 @@ async fn healthy(relay: &Server, want: bool) {
     .await;
 }
 fn shut(n: u32, blocked: &[u32]) -> LedgerUp {
-    LedgerUp::Shut { who: format!("c:p{n}"), muted: vec![], blocked: blocked.iter().map(|n| format!("c:p{n}")).collect(), voice: true, foes: false, silent_ms: 0 }
+    LedgerUp::Shut { who: format!("c:p{n}"), muted: vec![], blocked: blocked.iter().map(|n| format!("compte {n}")).collect(), voice: true, foes: false, silent_ms: 0 }
 }
 
 /// Royaume, grand livre et serveur de zone, puis `n` personnes dans le monde. Le relais s'ajoute à côté.

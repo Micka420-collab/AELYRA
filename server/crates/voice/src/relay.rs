@@ -133,7 +133,8 @@ struct Person {
     seat: Seat,
     key: [u8; 32],
     who: Arc<str>,
-    // Ce que dit le Royaume.
+    // Ce que dit le Royaume. Les comptes ne sont que des nombres.
+    account: u64,
     open: [bool; 3],
     ties: Bonds,
     foes: bool,
@@ -141,8 +142,8 @@ struct Person {
     post: Seat,
     epoch: u64,
     place: Place,
-    muted: BTreeSet<String>,
-    blocked: BTreeSet<String>,
+    muted: BTreeSet<u64>,
+    blocked: BTreeSet<u64>,
     circles: [Option<Circle>; 3],
     // Ce que dit la zone, puis son jeu.
     spot: Option<Spot>,
@@ -173,9 +174,9 @@ impl Person {
         let wants = self.ears & (1 << channel as u8) != 0 && self.open[channel as usize];
         self.circles[channel as usize].as_ref().filter(|_| wants)
     }
-    /// Couper vaut pour celle qui coupe, bloquer pour les deux, et sur tous les canaux.
+    /// Couper vaut pour celle qui coupe, bloquer pour les deux, sur tous les canaux, et quel que soit le personnage.
     fn accepts(&self, him: &Person) -> bool {
-        !self.muted.contains(&*him.who) && !self.blocked.contains(&*him.who) && !him.blocked.contains(&*self.who)
+        !self.muted.contains(&him.account) && !self.blocked.contains(&him.account) && !him.blocked.contains(&self.account)
     }
     /// Un numéro pour cette voix : le sien si elle vient de parler, sinon un qui a eu le temps de se faire oublier.
     fn number(&mut self, who: &str, now: Ms) -> u8 {
@@ -432,7 +433,7 @@ impl Relay {
 
     /// Tout ce que le relais doit savoir de quelqu'un, dit d'un seul coup : rien ne vaut à moitié entre deux messages.
     fn told(&mut self, msg: VoiceDown, out: &mut Vec<Action>) {
-        let VoiceDown::Person { seat, key, who, open, ties, foes, silent_ms, post, epoch, scene, zone, muted, blocked } = msg else { return };
+        let VoiceDown::Person { seat, key, who, account, open, ties, foes, silent_ms, post, epoch, scene, zone, muted, blocked } = msg else { return };
         let same = self.seats.get(&seat).and_then(|ix| self.person(*ix)).is_some_and(|p| *p.who == *who && p.key == key);
         if !same {
             self.leave(seat, out);
@@ -451,7 +452,7 @@ impl Relay {
         let old = (p.post, p.epoch);
         (p.open, p.ties, p.foes, p.silent) = ([open.near, open.party, open.guild], ties, foes, silent_ms);
         (p.post, p.epoch, p.place) = (post, epoch, place);
-        (p.muted, p.blocked) = (muted.into_iter().collect(), blocked.into_iter().collect());
+        (p.account, p.muted, p.blocked) = (account, muted.into_iter().collect(), blocked.into_iter().collect());
         if old != (post, epoch) {
             p.spot = None; // la zone qui la tient maintenant dira où elle est
             if old.0 != 0 {
@@ -472,6 +473,7 @@ impl Relay {
             seat,
             key,
             who: who.clone(),
+            account: 0,
             open: [false; 3],
             ties: Bonds { party: 0, leads: false, guild: String::new(), party_open_ms: 0, guild_open_ms: 0, voice: true },
             foes: false,
@@ -614,11 +616,15 @@ impl Relay {
         }
         // Une tranche en retard, ou une fin seule, n'ouvre pas une phrase de plus.
         let open = p.talk.as_ref().filter(|t| !t.over);
-        if p.seen.late(at) && open.is_none_or(|t| after(t.first, at)) || open.is_none() && opus.is_empty() && before.is_empty() {
+        if p.seen.late(at) && open.is_none_or(|t| after(t.first, at)) {
             return;
         }
-        let held = self.admit(ix, channel, mode, if before.is_empty() { at } else { at.wrapping_sub(1) });
-        let Some(p) = self.people.get_mut(ix).and_then(Option::as_deref_mut) else { return };
+        let bare = open.is_none() && opus.is_empty() && before.is_empty();
+        let held = (!bare).then(|| self.admit(ix, channel, mode, if before.is_empty() { at } else { at.wrapping_sub(1) }));
+        if end && let Some(shout) = self.people.get(ix).and_then(Option::as_deref).and_then(|p| self.shouts.get_mut(&p.who)) {
+            shout.over = true; // la touche est relâchée, même si le cri ne portait plus
+        }
+        let (Some(held), Some(p)) = (held, self.people.get_mut(ix).and_then(Option::as_deref_mut)) else { return };
         (p.held, p.held_at) = (held, now);
         let news = p.told != held;
         if held == VoiceHeld::Free {
@@ -636,9 +642,6 @@ impl Relay {
             }
             if let Some(talk) = p.talk.as_mut().filter(|_| end) {
                 talk.over = true;
-                if let Some(shout) = self.shouts.get_mut(&p.who) {
-                    shout.over = true;
-                }
             }
         } else {
             self.tally.held += 1;
@@ -670,8 +673,8 @@ impl Relay {
             }
             if rule.cooldown > 0 {
                 match self.shouts.get(&p.who) {
-                    Some(s) if !s.over && now <= s.since + rule.longest => since = s.since, // le même cri, après un trou du réseau
                     _ if !p.place.shout => return VoiceHeld::Place,
+                    Some(s) if !s.over && now <= s.since + rule.longest => since = s.since, // le même cri, après un trou du réseau
                     Some(s) if now < s.since + rule.cooldown => return VoiceHeld::Breath,
                     _ => {
                         self.shouts.insert(p.who.clone(), Shout { since: now, over: false });
@@ -810,13 +813,14 @@ impl Relay {
         let voices = |channel| me.listens(channel).and_then(|c| circles.get(c)).map(|r| r.voices.as_slice()).unwrap_or_default();
         let him = |ix: usize| people.get(ix).and_then(Option::as_deref).and_then(|p| Some((p, p.talk.as_ref()?)));
 
-        // Groupe, puis guilde : ni distance, ni mur. Qui a commencé à parler garde la parole.
-        let mut found = vec![];
+        // Groupe, puis guilde : ni distance, ni mur. Qui a commencé à parler garde la parole. Quelques places restent toujours à
+        // celles d'autour : une guilde bavarde ne couvre pas la personne qu'on a devant soi.
+        let (mut found, together) = (vec![], most - rules.near_min);
         for channel in [Party, Guild] {
             let mut rows: Vec<(Ms, &str, usize)> =
                 voices(channel).iter().filter_map(|&ix| him(ix).filter(|(p, _)| me.accepts(p)).map(|(p, t)| (t.since, &*p.who, ix))).collect();
             rows.sort_unstable();
-            rows.truncate(most - found.len());
+            rows.truncate(together - found.len());
             found.extend(rows.into_iter().map(|(_, _, from)| Found { from, channel, gain: 1.0 }));
         }
 
@@ -837,7 +841,7 @@ impl Relay {
             let Some((p, talk)) = him(from) else { continue };
             let Some(there) = p.here(now) else { continue };
             let mode = &rules.modes[talk.mode as usize];
-            let spent = mode.longest > 0 && now > talk.since + mode.longest;
+            let spent = mode.longest > 0 && (now > talk.since + mode.longest || !p.place.shout); // un cri trop long, ou en lieu sûr
             if spent || realm < p.silent || !me.accepts(p) || !(me.foes && p.foes) && opponents(me, p, realm) {
                 continue;
             }

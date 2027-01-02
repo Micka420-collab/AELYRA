@@ -111,7 +111,7 @@ class Game:
             part.account = account
         self.bank.account_of = account
         self.tides.busy = self.cities.busy = lambda who: who in self.expeditions.inside
-        self.bank.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
+        self.bank.blocked = self.voice.blocks
 
     def _crossed(self, who, zone_id):
         self.expeditions.moved(who, zone_id)

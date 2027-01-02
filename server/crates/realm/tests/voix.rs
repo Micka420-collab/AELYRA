@@ -35,6 +35,10 @@ fn who(n: u32) -> String {
 fn number(who: &str) -> u32 {
     who[3..].parse().unwrap()
 }
+/// Son compte. `c:p102` est l'autre personnage de la personne qui joue `c:p2`.
+fn account(n: u32) -> String {
+    format!("compte {}", n % 100)
+}
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -79,7 +83,7 @@ struct Air {
     port: u16,
     seats: HashMap<u32, [u8; 32]>,
 }
-/// Réglages d'une personne dans le grand livre.
+/// Réglages d'une personne dans le grand livre. Les listes disent des comptes.
 #[derive(Clone, Default)]
 struct Mood {
     voice: bool,
@@ -221,6 +225,7 @@ impl World {
         if link == self.ledger {
             self.asked.push(LedgerDown::decode(bytes).unwrap());
         } else if self.airs.contains_key(&link) {
+            assert!(!bytes.windows(7).any(|w| w == b"compte "), "le relais n’a pas à savoir à qui sont les comptes");
             self.air(link, Input::Realm(VoiceDown::decode(bytes).unwrap()));
         } else if let Some(host) = self.hosts.get_mut(&link) {
             let answers = host.reads(ZoneDown::decode(bytes).unwrap());
@@ -299,7 +304,7 @@ impl World {
     fn connect(&mut self, n: u32) {
         let link = self.link();
         self.games.insert(link, Game { n, ..Game::default() });
-        self.run(Event::Client { link, passport: Passport { account: format!("compte {n}"), who: who(n), name: format!("Joueur {n}") } });
+        self.run(Event::Client { link, passport: Passport { account: account(n), who: who(n), name: format!("Joueur {n}") } });
     }
     fn enter(&mut self, n: u32) {
         self.connect(n);
@@ -311,7 +316,7 @@ impl World {
         self.hosts.values().find_map(|h| h.bodies.get(&who(n))).map(|(_, _, ties)| ties.clone())
     }
     fn permit(&self, n: u32, open: VoiceOpen, left: i64) -> Option<Permit> {
-        Some(Permit { account: format!("compte {n}"), open, until: self.now.saturating_add_signed(left) })
+        Some(Permit { account: account(n), open, until: self.now.saturating_add_signed(left) })
     }
     /// Le jeu de `n` montre ce permis. Rend ce que le Royaume répond.
     fn show(&mut self, n: u32, permit: Option<Permit>) -> Vec<Result<Place, VoiceOff>> {
@@ -322,7 +327,7 @@ impl World {
     fn mood(&mut self, n: u32, change: impl FnOnce(&mut Mood)) {
         let mood = self.moods.entry(n).or_default();
         change(mood);
-        let (m, list) = (mood.clone(), |l: &[u32]| l.iter().map(|n| who(*n)).collect());
+        let (m, list) = (mood.clone(), |l: &[u32]| l.iter().map(|n| account(*n)).collect());
         let msg = LedgerUp::Shut { who: who(n), muted: list(&m.muted), blocked: list(&m.blocked), voice: m.voice, foes: false, silent_ms: m.silent };
         self.from_book(msg);
     }
@@ -361,7 +366,8 @@ impl World {
     fn spots(&mut self) {
         for host in self.hosts.values().cloned().collect::<Vec<_>>() {
             let Some(place) = host.place else { continue };
-            let rows: Vec<_> = host.bodies.iter().filter(|(_, b)| b.2.voice).map(|(who, b)| VoiceSpot { epoch: b.0, x: number(who) as f32, y: 0.0, z: 0.0 }).collect();
+            let rows: Vec<_> =
+                host.bodies.iter().filter(|(_, b)| b.2.voice).map(|(who, b)| VoiceSpot { epoch: b.0, x: (number(who) % 100) as f32, y: 0.0, z: 0.0 }).collect();
             if !rows.is_empty() {
                 self.sealed(&place, Input::Post { seat: place.seat, msg: PostUp::Spots { sees: false, rows } });
             }
@@ -556,25 +562,29 @@ fn on_n_entend_que_les_gens_du_meme_lieu_et_son_groupe_partout() {
 #[test]
 fn couper_et_bloquer_valent_sur_tous_les_canaux() {
     let mut w = World::open();
-    w.voiced(&[1, 2, 3]);
-    w.guild(&[1, 2, 3], "g:1");
-    for n in [2, 3] {
-        w.party(1, PartyAct::Invite, &who(n));
-        w.party(n, PartyAct::Accept, "c:p1");
+    let all = [1, 2, 3, 102, 103]; // deux personnes ont chacune deux personnages
+    w.voiced(&all);
+    w.guild(&all, "g:1");
+    for n in &all[1..] {
+        w.party(1, PartyAct::Invite, &who(*n));
+        w.party(*n, PartyAct::Accept, "c:p1");
     }
+    let but = |out: &[u32]| all.into_iter().filter(|n| !out.contains(n)).collect::<Vec<_>>();
     for channel in [Near, Party, Guild] {
-        assert_eq!([1, 2, 3].map(|n| w.say(n, channel)), [vec![2, 3], vec![1, 3], vec![1, 2]], "{channel:?}");
+        assert_eq!(all.map(|n| w.say(n, channel)), all.map(|n| but(&[n])), "{channel:?}");
         // 1 coupe 2 : il ne l'entend plus, mais 2 l'entend encore et n'en sait rien. 1 bloque 3 : le silence vaut des deux côtés.
+        // Changer de personnage n'y change rien.
         w.mood(1, |m| (m.muted, m.blocked) = (vec![2], vec![3]));
-        assert_eq!([1, 2, 3].map(|n| w.say(n, channel)), [vec![2], vec![3], vec![2]], "{channel:?}");
+        let want = all.map(|n| if n == 1 { vec![2, 102] } else { but(&[n, 1]) });
+        assert_eq!(all.map(|n| w.say(n, channel)), want, "{channel:?}");
         w.mood(1, |m| (m.muted, m.blocked) = (vec![], vec![]));
     }
     // La coupure d'une heure ne vaut que pour la proximité : des inconnus ne font pas taire quelqu'un dans son propre groupe.
     let end = w.now + HOUR;
     w.mood(2, |m| m.silent = end);
-    assert_eq!([Near, Party, Guild].map(|c| w.say(2, c)), [vec![], vec![1, 3], vec![1, 3]]);
+    assert_eq!([Near, Party, Guild].map(|c| w.say(2, c)), [vec![], but(&[2]), but(&[2])]);
     w.wait(end - w.now);
-    assert_eq!(w.say(2, Near), [1, 3], "l'heure est finie, sans que personne n'ait rien eu à faire");
+    assert_eq!(w.say(2, Near), but(&[2]), "l'heure est finie, sans que personne n'ait rien eu à faire");
 }
 
 // -- pannes -----------------------------------------------------------------------------------------

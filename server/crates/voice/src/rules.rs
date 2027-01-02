@@ -31,6 +31,8 @@ pub struct Rules {
     pub unknown: Place,
     pub wall_mult: f64,
     pub speakers_max: usize,
+    /// Places que le groupe et la guilde laissent toujours aux voix proches.
+    pub near_min: usize,
     /// Une voix déjà entendue garde sa place, sauf devant une voix plus forte d'autant.
     pub hysteresis: f64,
     /// Temps entre deux positions.
@@ -88,11 +90,13 @@ impl Rules {
             unknown: place("safe")?,
             wall_mult: real(r, "wall_mult")?,
             speakers_max: r["speakers_max"].as_u64().unwrap_or(0) as usize,
+            near_min: r["near_min"].as_u64().unwrap_or(0) as usize,
             hysteresis: real(r, "hysteresis")?,
             update: (1000.0 / hz).round() as Ms,
         };
         need((1.0..=20.0).contains(&hz), "voice.json : entre une et vingt positions par seconde")?;
         need((1..=12).contains(&rules.speakers_max), "voice.json : de une à douze voix à la fois")?;
+        need((1..rules.speakers_max).contains(&rules.near_min), "voice.json : des places pour les voix proches, mais pas toutes")?;
         need(rules.wall_mult > 0.0 && rules.wall_mult <= 1.0 && rules.hysteresis >= 1.0, "voice.json : mur ou marge impossible")?;
         Ok(rules)
     }
@@ -112,7 +116,7 @@ mod tests {
         assert_eq!(r.modes[VoiceMode::Shout as usize], Mode { full: 9.0, reach: 34.0, cooldown: 20_000, longest: 5000 });
         assert_eq!(r.zones["orea_refuge"], Place { mult: 0.75, shout: false, consent: false });
         assert_eq!(r.zones["halmyre_roofs"], Place { mult: 1.0, shout: true, consent: true });
-        assert_eq!((r.speakers_max, r.update, r.unknown), (12, 250, r.zones["orea_refuge"]));
+        assert_eq!((r.speakers_max, r.near_min, r.update, r.unknown), (12, 4, 250, r.zones["orea_refuge"]));
     }
 
     #[test]
@@ -126,6 +130,8 @@ mod tests {
             ("\"max_s\": 5", "\"max_s\": 0"),
             ("\"wall_mult\": 0.35", "\"wall_mult\": 1.5"),
             ("\"speakers_max\": 12", "\"speakers_max\": 13"),
+            ("\"near_min\": 4", "\"near_min\": 0"),
+            ("\"near_min\": 4", "\"near_min\": 12"),
             ("\"update_hz\": 4", "\"update_hz\": 0"),
             ("\"hysteresis\": 1.15", "\"hysteresis\": 0.5"),
             ("\"safe\": 0.75", "\"calm\": 0.75"),

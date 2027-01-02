@@ -58,6 +58,7 @@
     ],
     "wall_mult": 0.35,
     "speakers_max": 12,
+    "near_min": 4,
     "opponents": "both_opt_in",
     "new_character_level": 5,
     "report_window_s": 120,

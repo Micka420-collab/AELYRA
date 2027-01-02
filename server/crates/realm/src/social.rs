@@ -4,7 +4,10 @@
 //! blocages s'appliquent dans les deux sens. Un refus ne dit jamais « cette personne t'a bloqué ».
 use crate::{Ms, SceneId, realm::*};
 use aelyra_wire::*;
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 const GONE: &str = "Cette personne n’est pas joignable.";
 const OUTSIDE: &str = "Entre d’abord dans le monde.";
@@ -33,14 +36,23 @@ pub fn clean(text: &str) -> String {
     out
 }
 
+impl Person {
+    /// Elle accepte d'entendre quelqu'un de ce compte, qui a lui-même bloqué ceux-là. Couper vaut pour celle qui coupe, bloquer
+    /// pour les deux, et toujours de compte à compte.
+    fn hears(&self, number: u64, blocked: &BTreeSet<u64>) -> bool {
+        !self.muted.contains(&number) && !self.blocked.contains(&number) && !blocked.contains(&self.number)
+    }
+}
+
 impl Realm {
     /// Une personne citée par son identifiant ou par son nom affiché.
     fn find(&self, text: &str) -> Option<String> {
         if self.people.contains_key(text) { Some(text.to_owned()) } else { self.names.get(&text.to_lowercase()).cloned() }
     }
-    fn apart(&self, a: &str, b: &str) -> bool {
-        let blocks = |x: &str, y: &str| self.people.get(x).is_some_and(|p| p.blocked.contains(y));
-        blocks(a, b) || blocks(b, a)
+    /// Cette personne est là, et accepte d'entendre `who`. Sinon, rien ne dit laquelle des deux choses manque.
+    fn reaches(&self, who: &str, other: &str) -> bool {
+        let (Some(me), Some(them)) = (self.people.get(who), self.people.get(other)) else { return false };
+        them.client.is_some() && them.hears(me.number, &me.blocked)
     }
 
     // -- groupes -------------------------------------------------------------------------
@@ -77,8 +89,7 @@ impl Realm {
 
     fn invite(&mut self, who: &str, other: &str) -> Result<(), String> {
         let other = self.find(other).filter(|o| o != who).ok_or(GONE)?;
-        let reachable = self.people.get(&other).is_some_and(|p| p.client.is_some() && !p.muted.contains(who));
-        if !reachable || self.apart(who, &other) {
+        if !self.reaches(who, &other) {
             return Err(GONE.into());
         }
         if self.bonds(&other).party != 0 {
@@ -335,8 +346,7 @@ impl Realm {
             Channel::Guild => self.guilds.get(&p.guild).ok_or("Tu n’as pas de guilde.")?.iter().cloned().collect(),
             Channel::Whisper => {
                 let other = self.find(to).filter(|o| o != who).ok_or(GONE)?;
-                let hears = self.people.get(&other).is_some_and(|o| o.client.is_some() && !o.muted.contains(who));
-                if !hears || self.apart(who, &other) {
+                if !self.reaches(who, &other) {
                     return Err(GONE.into());
                 }
                 vec![who.to_owned(), other]
@@ -348,14 +358,14 @@ impl Realm {
 
     fn deliver(&mut self, who: &str, channel: Channel, text: Arc<str>, hearers: Vec<String>) {
         let Some(me) = self.people.get(who) else { return };
-        let (name, blocked) = (me.name.clone(), me.blocked.clone());
+        let (name, number, blocked) = (me.name.clone(), me.number, me.blocked.clone());
         let to = if channel == Channel::Whisper { hearers.last().and_then(|o| self.people.get(o)).map(|o| o.name.clone()).unwrap_or_default() } else { String::new() };
         let (mut links, from, now, keep) = (Vec::with_capacity(hearers.len()), Arc::<str>::from(who), self.now, self.rules.remember);
         for h in hearers {
             let Some(p) = self.people.get_mut(&h) else { continue };
             let Some(link) = p.client else { continue };
             if h != who {
-                if p.blocked.contains(who) || p.muted.contains(who) || blocked.contains(&h) {
+                if !p.hears(number, &blocked) {
                     continue;
                 }
                 p.heard.push_back((now, from.clone(), text.clone()));

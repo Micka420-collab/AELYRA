@@ -94,10 +94,12 @@ def bank(b, who):
 
 @view("voice")
 def voice(b, who):
-    """Mes réglages de voix, qui je n'entends plus, et l'heure où ma propre voix revient si elle a été coupée."""
-    v = b.game.voice
-    until = v.silenced.get(v.account(who), 0)
-    named = {name: [[p, b.names.get(p, "")] for p in sorted(table.get(who, ()))] for name, table in (("muted", v.muted), ("blocked", v.blocked))}
+    """Mes réglages de voix, qui je n'entends plus, et l'heure où ma propre voix revient si elle a été coupée.
+
+    Chaque liste ne montre que les personnages désignés : elle ne dit jamais lesquels ont le même compte."""
+    v, me = b.game.voice, b.pseudonym(who)
+    until = v.silenced.get(me, 0)
+    named = {name: [[p, b.names.get(p, "")] for p in sorted(table.get(me, ()))] for name, table in (("muted", v.muted), ("blocked", v.blocked))}
     return {"on": who in v.on, "foes": who in v.foes, "level": v.r["new_character_level"], **named, "silent_ms": b._ms(until) if until > b.w.now else 0}
 
 

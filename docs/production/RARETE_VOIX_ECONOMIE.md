@@ -28,8 +28,8 @@ Une matière que l'on ne peut obtenir que pendant la première année.
 - Trois cercles : autour de soi, son groupe, sa guilde. Entre soi, ni distance ni mur, et l'on ne crie pas.
 - Ouverte à tous dès 15 ans. Avant, fermée sauf accord d'un parent, qui choisit les cercles. Âge inconnu : fermée.
 - Murmure à 4 mètres, voix à 16, cri à 34, hauteur comprise : un étage éloigne autant qu'un pas. Le cri dure cinq secondes, revient toutes les vingt, et n'existe pas dans les lieux sûrs.
-- Des adversaires ne s'entendent que si les deux l'ont accepté. Deux personnes sont adversaires dès que l'une est dans une zone de combat entre joueurs et qu'aucun lien ne les protège. Couper et bloquer sont immédiats.
-- Douze voix au plus à la fois : le groupe, la guilde, puis les plus fortes autour.
+- Des adversaires ne s'entendent que si les deux l'ont accepté. Deux personnes sont adversaires dès que l'une est dans une zone de combat entre joueurs et qu'aucun lien ne les protège. Couper et bloquer sont immédiats, et valent pour tous les personnages d'un compte.
+- Douze voix au plus à la fois : le groupe, la guilde, puis les plus fortes autour. Quatre places restent toujours aux voix proches.
 - Cinq signalements de personnes qui ont réellement entendu et ne sont pas liées entre elles imposent à la personne signalée une heure de silence autour d'elle, puis un regard humain. Son groupe et sa guilde l'entendent toujours. Un compte vaut un signalement, le silence suit le compte, et une nouvelle coupure demande de nouveaux signalements.
 
 **Coût.** `voice.mixes(personnes)` calcule tout le monde en un passage, avec les voisins seulement. À quatre calculs par seconde sur ce conteneur : 5 % d'un cœur pour 1 000 personnes dispersées, 52 % pour 400 personnes au même endroit. Appeler `voice.mix` personne par personne coûte environ deux fois plus dans une foule.

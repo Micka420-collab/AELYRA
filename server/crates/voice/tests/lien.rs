@@ -41,6 +41,7 @@ fn ana() -> VoiceDown {
         seat: 5,
         key: [5; 32],
         who: "ana".into(),
+        account: 1,
         open: VoiceOpen { near: true, party: true, guild: true },
         ties: Bonds { party: 0, leads: false, guild: String::new(), party_open_ms: 0, guild_open_ms: 0, voice: true },
         foes: false,

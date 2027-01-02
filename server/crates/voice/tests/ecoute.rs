@@ -21,6 +21,7 @@ fn rules() -> Rules {
 #[derive(Clone)]
 struct Row {
     seat: Seat,
+    account: u64,
     open: VoiceOpen,
     ties: Bonds,
     foes: bool,
@@ -29,8 +30,8 @@ struct Row {
     epoch: u64,
     scene: u64,
     zone: &'static str,
-    muted: BTreeSet<String>,
-    blocked: BTreeSet<String>,
+    muted: BTreeSet<u64>,
+    blocked: BTreeSet<u64>,
 }
 /// Un jeu honnête : il apprend les noms avec les voix, et ne sait rien d'autre.
 #[derive(Default)]
@@ -110,6 +111,7 @@ impl Bench {
             seat: r.seat,
             key: [r.seat as u8; 32],
             who: who.into(),
+            account: r.account,
             open: r.open,
             ties: r.ties,
             foes: r.foes,
@@ -128,6 +130,7 @@ impl Bench {
         let ties = Bonds { party: 0, leads: false, guild: String::new(), party_open_ms: 0, guild_open_ms: 0, voice: true };
         let row = Row {
             seat: self.count,
+            account: self.count as u64,
             open: VoiceOpen { near: true, party: true, guild: true },
             ties,
             foes: false,
@@ -147,6 +150,9 @@ impl Bench {
     }
     fn seat(&self, who: &str) -> Seat {
         self.rows[who].seat
+    }
+    fn account(&self, who: &str) -> u64 {
+        self.rows[who].account
     }
     fn pulse(&mut self, who: &str, ears: u8) {
         let seat = self.seat(who);
@@ -329,6 +335,36 @@ fn un_cri_s_eteint_a_son_heure_meme_si_sa_fin_se_perd() {
 }
 
 #[test]
+fn un_cri_s_arrete_en_entrant_dans_un_lieu_sur() {
+    let mut b = Bench::new();
+    b.join("ana", 0.0).join("bob", 1.0);
+    assert_eq!(b.reaches("ana", Near, Shout), names(&["bob"]));
+    b.waiting("ana", Near, Shout);
+    b.tell("ana", |r| r.zone = REFUGE);
+    b.wait(20);
+    assert!(b.hears("bob").is_empty(), "même la tranche déjà arrivée, même tout près");
+    assert!(b.reaches("ana", Near, Shout).is_empty());
+    assert_eq!(b.held("ana"), VoiceHeld::Place);
+    b.tell("ana", |r| r.zone = WILD);
+    assert_eq!(b.reaches("ana", Near, Shout), names(&["bob"]), "ressortie à temps, c’est encore le même cri");
+}
+
+#[test]
+fn un_cri_relache_la_ou_il_ne_portait_plus_est_fini() {
+    for opus in [&VOICE[..], &[]] {
+        let mut b = Bench::new();
+        b.join("ana", 0.0).join("bob", 1.0);
+        assert_eq!(b.reaches("ana", Near, Shout), names(&["bob"]));
+        b.tell("ana", |r| r.zone = REFUGE);
+        b.say("ana", Near, Shout);
+        b.raw("ana", 9, Near, Shout, true, opus, &[]);
+        b.tell("ana", |r| r.zone = WILD);
+        assert!(b.reaches("ana", Near, Shout).is_empty(), "relâché, il ne reprend pas");
+        assert_eq!(b.held("ana"), VoiceHeld::Breath);
+    }
+}
+
+#[test]
 fn crier_a_son_groupe_n_est_que_lui_parler() {
     let mut b = Bench::new();
     b.join("ana", 0.0).join("bob", 1.0);
@@ -362,24 +398,25 @@ fn un_jeu_apprend_aussitot_qu_une_voix_change_de_canal_ou_de_ton() {
 #[test]
 fn couper_vaut_pour_soi_bloquer_vaut_pour_les_deux_sur_tous_les_canaux() {
     let mut b = Bench::new();
-    b.join("ana", 0.0).join("bob", 1.0);
-    for who in ["ana", "bob"] {
+    b.join("ana", 0.0).join("bob", 1.0).join("eva", 2.0);
+    let same = b.account("ana");
+    b.tell("eva", |r| r.account = same); // l'autre personnage de la personne qui joue ana
+    for who in ["ana", "bob", "eva"] {
         b.tell(who, |r| {
             r.ties.party = 5;
             r.ties.guild = "g:1".into();
         });
     }
+    let all = |b: &mut Bench, channel| ["ana", "eva", "bob"].map(|who| b.reaches(who, channel, Speech));
     for channel in [Near, Party, Guild] {
-        assert_eq!(b.reaches("ana", channel, Speech), names(&["bob"]));
-        b.tell("bob", |r| flip(&mut r.muted, "ana".into()));
-        assert!(b.reaches("ana", channel, Speech).is_empty(), "bob a coupé ana");
-        assert_eq!(b.reaches("bob", channel, Speech), names(&["ana"]), "ana n’en sait rien");
+        assert_eq!(all(&mut b, channel), [names(&["bob", "eva"]), names(&["ana", "bob"]), names(&["ana", "eva"])]);
+        b.tell("bob", |r| flip(&mut r.muted, same));
+        assert_eq!(all(&mut b, channel), [names(&["eva"]), names(&["ana"]), names(&["ana", "eva"])], "bob les a coupées toutes les deux, et elles n’en savent rien");
         b.tell("bob", |r| {
             r.muted.clear();
-            r.blocked.insert("ana".into());
+            r.blocked.insert(same);
         });
-        assert!(b.reaches("ana", channel, Speech).is_empty());
-        assert!(b.reaches("bob", channel, Speech).is_empty());
+        assert_eq!(all(&mut b, channel), [names(&["eva"]), names(&["ana"]), names(&[])]);
         b.tell("bob", |r| r.blocked.clear());
     }
 }
@@ -389,7 +426,8 @@ fn un_reglage_vaut_aussi_pour_la_tranche_deja_arrivee() {
     let mut b = Bench::new();
     b.join("ana", 0.0).join("bob", 1.0);
     b.waiting("ana", Near, Speech);
-    b.tell("bob", |r| flip(&mut r.blocked, "ana".into()));
+    let ana = b.account("ana");
+    b.tell("bob", |r| flip(&mut r.blocked, ana));
     b.wait(50);
     let got = b.got("bob");
     assert!(got.iter().all(|c| c.3 == 0 && c.5), "seulement la fin de la phrase : {got:?}");
@@ -673,26 +711,35 @@ fn une_voix_sans_mur_prend_la_place_d_une_voix_muree() {
 }
 
 #[test]
-fn une_guilde_entiere_qui_parle_ne_fait_que_douze_voix() {
-    let mut b = Bench::new();
-    b.join("moi", 0.0);
-    let who: Vec<String> = (0..18).map(|i| format!("v{i:02}")).collect();
-    for (i, who) in who.iter().enumerate() {
-        b.join(who, 1.0);
-        b.tell(who, |r| if i < 3 { r.ties.party = 5 } else { r.ties.guild = "g:1".into() });
-    }
-    b.tell("moi", |r| (r.ties.party, r.ties.guild) = (5, "g:1".into()));
-    // La dernière est tout près, les autres parlent à leur groupe ou à leur guilde, l'une après l'autre.
-    for _ in 0..2 {
-        for (i, who) in who.iter().enumerate() {
-            let channel = [Party, Guild, Near][(i >= 3) as usize + (i == 17) as usize];
-            b.slice(who, channel, Speech, false);
-            b.wait(5);
+fn une_guilde_bavarde_laisse_des_places_a_celles_d_autour() {
+    // Combien parlent à leur groupe, à leur guilde, autour d'elles ; puis combien `moi` en entend, de chaque sorte.
+    for (talk, want) in
+        [([3, 14, 6], [3, 5, 4]), ([3, 14, 1], [3, 5, 1]), ([7, 14, 6], [7, 1, 4]), ([10, 14, 6], [8, 0, 4]), ([2, 1, 14], [2, 1, 9]), ([0, 0, 14], [0, 0, 12])]
+    {
+        let mut b = Bench::new();
+        b.join("moi", 0.0);
+        let channels = || [Party, Guild, Near].into_iter().zip(talk).flat_map(|(channel, n)| std::iter::repeat_n(channel, n));
+        let who: Vec<(String, VoiceChannel)> = channels().enumerate().map(|(i, channel)| (format!("v{i:02}"), channel)).collect();
+        for (i, (who, channel)) in who.iter().enumerate() {
+            b.join(who, 1.0 + i as f32 * 0.25);
+            b.tell(who, |r| match channel {
+                Party => r.ties.party = 5,
+                Guild => r.ties.guild = "g:1".into(),
+                Near => {}
+            });
         }
+        b.tell("moi", |r| (r.ties.party, r.ties.guild) = (5, "g:1".into()));
+        for _ in 0..2 {
+            for (who, channel) in &who {
+                b.slice(who, *channel, Speech, false); // l'une après l'autre
+                b.wait(1);
+            }
+        }
+        let got: Vec<(String, VoiceChannel)> = b.relay.mix("moi").into_iter().map(|(who, channel, _)| (who.into(), channel)).collect();
+        let first = |channel: VoiceChannel, n: usize| who.iter().filter(move |w| w.1 == channel).take(n).cloned();
+        let sure: Vec<_> = [Party, Guild, Near].into_iter().zip(want).flat_map(|(channel, n)| first(channel, n)).collect();
+        assert_eq!(got, sure, "{talk:?} : les premières du groupe, les premières de la guilde, puis les plus proches");
     }
-    let got: BTreeSet<(String, bool)> = b.relay.mix("moi").into_iter().map(|(who, channel, _)| (who.into(), channel == Party)).collect();
-    let want = who[..12].iter().enumerate().map(|(i, who)| (who.clone(), i < 3)).collect();
-    assert_eq!(got, want, "le groupe, puis les premiers de la guilde à avoir parlé");
 }
 
 #[test]
@@ -946,7 +993,7 @@ fn hears(b: &Bench, t: &Truth, rules: &Rules, me: &str, him: &str, now: Ms) -> b
     if me == him || !open(l) || !open(s) || t.ears[me] & (1 << *channel as u8) == 0 {
         return false;
     }
-    if l.muted.contains(him) || l.blocked.contains(him) || s.blocked.contains(me) {
+    if l.muted.contains(&s.account) || l.blocked.contains(&s.account) || s.blocked.contains(&l.account) {
         return false;
     }
     let (party, guild) = (l.ties.party != 0 && l.ties.party == s.ties.party, !l.ties.guild.is_empty() && l.ties.guild == s.ties.guild);
@@ -975,9 +1022,9 @@ fn hears(b: &Bench, t: &Truth, rules: &Rules, me: &str, him: &str, now: Ms) -> b
     far < m.reach * k && (far <= m.full * k || left * left > 0.010_05)
 }
 
-fn flip(list: &mut BTreeSet<String>, who: String) {
-    if !list.remove(&who) {
-        list.insert(who);
+fn flip(list: &mut BTreeSet<u64>, account: u64) {
+    if !list.remove(&account) {
+        list.insert(account);
     }
 }
 
@@ -1001,15 +1048,16 @@ fn crowd(seeds: std::ops::Range<u64>) -> [u64; 3] {
         let mut t = Truth { spot: BTreeMap::new(), talk: BTreeMap::new(), ears: BTreeMap::new() };
         let all: Vec<String> = (0..11).map(|i| format!("p{i:02}")).collect();
         b.realm(VoiceDown::Post { seat: 2, key: [2; 32] });
-        for who in &all {
+        for (i, who) in all.iter().enumerate() {
             b.join(who, 0.0);
+            b.tell(who, |r| r.account = i as u64 % 7); // quatre comptes ont deux personnages
             t.ears.insert(who.clone(), 7);
             t.spot.insert(who.clone(), ([0.0; 3], b.now));
         }
         for _ in 0..250 {
             for _ in 0..=d.below(4) {
                 let who = all[d.below(11) as usize].clone();
-                let other = all[d.below(11) as usize].clone();
+                let other = d.below(7);
                 let realm = b.now + 1_000_000;
                 match d.below(24) {
                     0 => {

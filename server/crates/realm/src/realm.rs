@@ -7,6 +7,7 @@ use crate::{
     voice::{Blamed, Permit, Relay, Singer},
 };
 use aelyra_wire::*;
+use aws_lc_rs::hmac;
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
     sync::Arc,
@@ -172,6 +173,8 @@ impl Seat {
 #[derive(Clone, Debug)]
 pub struct Person {
     pub account: String,
+    /// Ce compte, sous le nombre que lui donne ce Royaume. Voir [`Realm::number`].
+    pub number: u64,
     pub who: String,
     pub name: String,
     pub client: Option<Link>,
@@ -202,8 +205,9 @@ pub struct Person {
     pub(crate) tied: bool,
     pub party_open: Ms,
     pub guild_open: Ms,
-    pub muted: BTreeSet<String>,
-    pub blocked: BTreeSet<String>,
+    /// Comptes qu'elle n'entend plus, et comptes qu'elle a bloqués, sous leur nombre : changer de personnage n'y change rien.
+    pub muted: BTreeSet<u64>,
+    pub blocked: BTreeSet<u64>,
     pub voice: Singer,
     pub in_flight: u32,
     pub(crate) buckets: [Bucket; 11],
@@ -396,6 +400,8 @@ pub struct Realm {
     pub(crate) opened: Ms,
     pub(crate) count: u64,
     pub(crate) dice: Dice,
+    /// Ce qui change un compte en nombre. Ne sort jamais d'ici.
+    veil: hmac::Key,
     pub(crate) links: BTreeMap<Link, Peer>,
     pub(crate) zones: BTreeMap<String, Zone>,
     pub(crate) scenes: BTreeMap<SceneId, Scene>,
@@ -432,6 +438,7 @@ impl Realm {
             // Les numéros repartent toujours au-dessus de ceux d'avant : une époque plus haute est une époque plus récente.
             count: birth.now << 20,
             relay: Relay::new(dice.block()),
+            veil: hmac::Key::new(hmac::HMAC_SHA256, &dice.block()),
             dice,
             links: BTreeMap::new(),
             zones: BTreeMap::new(),
@@ -672,10 +679,20 @@ impl Realm {
         if b.take(&rate, now) { Ok(()) } else { Err(b.wait_s(&rate).max(1)) }
     }
 
+    /// Un compte, sous un nombre. Le même tant que vit ce Royaume, et qui ne dit rien à qui ne connaît pas son secret : le relais
+    /// peut comparer deux comptes sans apprendre lesquels. Aucun jeu ne reçoit ces nombres : ils diraient quels personnages vont
+    /// ensemble.
+    pub fn number(&self, account: &str) -> u64 {
+        let mut out = [0; 8];
+        out.copy_from_slice(&hmac::sign(&self.veil, account.as_bytes()).as_ref()[..8]);
+        u64::from_le_bytes(out)
+    }
+
     pub(crate) fn person_or_new(&mut self, who: &str, name: &str) -> &mut Person {
         if !self.people.contains_key(who) {
             let person = Person {
                 account: String::new(),
+                number: 0,
                 who: who.to_owned(),
                 name: name.to_owned(),
                 client: None,
@@ -730,9 +747,9 @@ impl Realm {
             self.send(old, &ClientDown::Closed { why: End::Elsewhere, text: "Ce personnage vient de se connecter ailleurs.".into() }, false);
             self.cut(old);
         }
-        let now = self.now;
+        let (now, number) = (self.now, self.number(&account));
         let p = self.person_or_new(&who, &name);
-        p.account = account;
+        (p.account, p.number) = (account, number);
         p.client = Some(link);
         p.seen = now;
         let old_name = std::mem::replace(&mut p.name, name.clone());

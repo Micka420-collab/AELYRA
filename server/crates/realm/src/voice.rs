@@ -295,6 +295,7 @@ impl Realm {
             seat: post.seat,
             key: post.key,
             who: p.who.clone(),
+            account: p.number,
             open,
             ties: Bonds { voice: true, ..self.bonds(&p.who) },
             foes: p.voice.foes,
@@ -303,8 +304,8 @@ impl Realm {
             epoch: at.map_or(0, |_| p.epoch),
             scene: at.map_or(0, |(s, _)| s.id),
             zone: p.zone.clone(),
-            muted: p.muted.iter().cloned().collect(),
-            blocked: p.blocked.iter().cloned().collect(),
+            muted: p.muted.iter().copied().collect(),
+            blocked: p.blocked.iter().copied().collect(),
         }
     }
 
@@ -380,6 +381,9 @@ impl Realm {
             }
             if p.voice.permit.is_some() && p.client.is_none() {
                 bad.push(format!("{} : un permis de voix sans connexion", p.who));
+            }
+            if p.client.is_some() && p.number != self.number(&p.account) {
+                bad.push(format!("{} porte le nombre d’un autre compte", p.who));
             }
             if p.voice.aired != p.voice.open() && p.seat.scene().is_some() {
                 bad.push(format!("la zone de {} ne sait pas si elle doit dire où", p.who));

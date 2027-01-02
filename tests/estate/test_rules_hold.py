@@ -2,6 +2,7 @@
 from collections import Counter
 import hashlib
 import hmac
+from itertools import combinations
 import json
 from pathlib import Path
 from random import Random
@@ -18,6 +19,7 @@ from tools.estate import check
 from tools.estate.game import COMMANDS, Game
 from tools.estate.guild import clean_name, folded
 from tools.estate.rarity import draw_index
+from tools.estate.voice import independent
 from tools.estate.world import MAX_AMOUNT, Refused, Rules
 
 D, E = "c:dan", "c:eve"
@@ -877,11 +879,76 @@ class HearingTest(Rare):
         self.assertLessEqual(len(looked), len(crowd), "chacun ne regarde que sa case et ses voisines")
 
     def test_old_voices_are_forgotten(self):
-        self.hear(A, B)
-        self.v.heard[B] = {"c:old%d" % i: 0.0 for i in range(500)}
+        """Deux minutes, pas plus : que l'on écoute encore, que l'on ait fermé sa voix, ou que l'on soit parti."""
+        self.hear(A, B, C)
+        for who in (B, C, "c:parti"):
+            self.v.heard[who] = {"c:old%d" % i: 0.0 for i in range(500)}
+        self.do(A, "voice.talk", "speech")
+        self.v.mix(C)
+        self.do(C, "voice.set", False, False)
+        self.v.mix(C)
+        self.do(C, "voice.report", A)                      # fermer sa voix n'empêche pas de signaler ce qu'on vient d'entendre
+        self.do(A, "voice.hush")
         self.w.advance(1)
-        self.v.mix(B)
-        self.assertNotIn(B, self.v.heard)
+        for who in (B, C):
+            self.v.mix(who)
+            self.assertNotIn(who, self.v.heard)
+        self.w.apply(self.v.forget)
+        self.assertEqual(self.v.heard, {})
+
+    def test_mute_and_block_follow_the_person(self):
+        """Changer de personnage ne change rien à ce qu'on a coupé ou bloqué, des deux côtés."""
+        mine, theirs = (A, "c:a2"), (B, "c:b2")
+        self.g.trails.account = lambda who: "ana" if who in mine else "bob" if who in theirs else who
+        self.hear(*mine, *theirs, C)
+        for who in (*mine, *theirs, C):
+            self.do(who, "voice.talk", "speech")
+        heard = lambda who: {s for s, _ in self.v.mix(who)}
+        all_five = {*mine, *theirs, C}
+        self.do(A, "voice.mute", B, True)
+        for who in all_five:
+            self.assertEqual(heard(who), all_five - {who} - (set(theirs) if who in mine else set()), who)
+        self.do("c:a2", "voice.mute", B, False)
+        self.do("c:a2", "voice.block", "c:b2", True)
+        for who in all_five:
+            self.assertEqual(heard(who), all_five - {who} - set(theirs if who in mine else mine if who in theirs else ()), who)
+        self.assertEqual(self.v.blocked, {"ana": {"c:b2"}}, "seul le personnage désigné est noté")
+        self.w.grant(B, 5000)
+        self.no(A, "voice.block", "c:a2", True, text="inconnue")
+
+    def test_a_talkative_guild_leaves_room_for_neighbours(self):
+        party, guild, near = (["c:%s%02d" % (k, i) for i in range(n)] for k, n in (("p", 3), ("g", 14), ("v", 6)))
+        self.hear(A, *party, *guild, *near)
+        for who in (A, *party):
+            self.g.truces.set_party(who, "duo")
+        self.g.guilds.of.update(dict.fromkeys((A, *guild), "g1"))
+        for i, who in enumerate(near):
+            self.v.place[who] = ("z", 1.0, 2.0 + i)
+        for who, channel in (*((w, "guild") for w in guild), *((w, "party") for w in party), *((w, "near") for w in near)):
+            self.do(who, "voice.talk", "speech", channel)
+            self.w.advance(SECOND)
+        self.assertEqual([s for s, _ in self.v.mix(A)], [*party, *guild[:5], *near[:4]])
+        for who in guild:
+            self.do(who, "voice.hush")
+        self.assertEqual([s for s, _ in self.v.mix(A)], [*party, *near], "sans la guilde, toutes les places restantes sont aux voisins")
+
+    def test_a_shout_stops_where_nobody_may_shout(self):
+        self.hear(A, B)
+        self.do(A, "voice.talk", "shout")
+        self.assertEqual(self.v.gain(A, B), 1)
+        self.g.truces.enter(A, "orea_refuge", confirmed=True)
+        self.assertEqual((self.v.gain(A, B), self.v.mix(B)), (0, []))
+
+    def test_every_unrelated_report_counts(self):
+        """Comparé à un calcul complet, avec des groupes et des guildes au hasard."""
+        rng, missed = Random(4), 0
+        for _ in range(300):
+            rows = [(i, frozenset((rng.choice("pg"), rng.randrange(5)) for _ in range(rng.randrange(4)))) for i in range(rng.randrange(1, 8))]
+            apart = lambda some: all(a[1].isdisjoint(b[1]) for a, b in combinations(some, 2))
+            got = independent(rows)
+            self.assertTrue(apart(got))
+            missed += max(n for n in range(len(rows) + 1) if any(map(apart, combinations(rows, n)))) - len(got)
+        self.assertLessEqual(missed, 3)
 
     def reporters(self, n):
         people = ["c:r%d" % i for i in range(n)]

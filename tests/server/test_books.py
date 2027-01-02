@@ -685,7 +685,7 @@ class Voices(unittest.TestCase):
         d.good(d.act(A, "voice.set", True, True))
         d.good(d.act(A, "voice.mute", B, True))
         d.good(d.act(A, "voice.block", C, True))
-        want = {"who": A, "muted": [B], "blocked": [C], "voice": True, "foes": True, "silent_ms": 0}
+        want = {"who": A, "muted": ["compte de " + B], "blocked": ["compte de " + C], "voice": True, "foes": True, "silent_ms": 0}
         self.assertEqual(self.shut(A), want)
         d.seen.clear()
         d.tell("online", who=A, name="Ada", account="compte de " + A)
@@ -693,6 +693,31 @@ class Voices(unittest.TestCase):
         d.good(d.act(A, "voice.set", False, True))
         self.assertEqual(self.shut(A), want | {"voice": False, "foes": False}, "fermer la voix retire aussi l’accord donné aux adversaires")
         self.assertEqual(self.shut(B), None, "la personne coupée n’en sait rien")
+
+    def test_couper_et_bloquer_valent_de_compte_a_compte(self):
+        d, pair, page = self.d, (A, "c:ada2"), lambda who: d.good(d.ask(who, "voice"))
+        d.good(d.act(B, "voice.mute", A, True))
+        self.assertEqual((self.shut(B)["muted"], page(B)["muted"]), (["compte de " + A], [[A, "Ada"]]), "le Royaume reçoit le compte, B ne voit que le personnage désigné")
+        d.good(d.act(B, "voice.mute", "c:ada2", True))
+        self.assertEqual(self.shut(B)["muted"], ["compte de " + A], "deux personnages, un seul compte")
+        d.good(d.act("c:ada2", "voice.block", C, True))
+        for who in pair:
+            self.assertEqual((self.shut(who)["blocked"], page(who)["blocked"]), (["compte de " + C], [[C, "Cleo"]]), who)
+        self.assertEqual([d.game.voice.blocks(*two) for who in pair for two in ((who, C), (C, who), (who, B))], [True, True, False] * 2)
+        d.good(d.act(A, "voice.block", C, False))
+        self.assertEqual([self.shut(who)["blocked"] for who in pair], [[], []], "l’un défait ce que l’autre a fait")
+        self.assertEqual(d.act(A, "voice.mute", "c:ada2", True), (False, None, "Personne inconnue"), "personne ne se coupe soi-même")
+
+    def test_une_personne_bloquee_sans_connaitre_son_compte_l_est_des_qu_elle_arrive(self):
+        d = self.d
+        d.good(d.act(B, "voice.block", "c:tard", True))
+        self.assertEqual(self.shut(B)["blocked"], [])
+        for account in ("compte de c:tard", "autre compte"):
+            d.tell("online", who="c:tard", name="Tardive", account=account)
+            self.assertEqual(self.shut(B)["blocked"], [account])
+            d.seen.clear()
+            d.tell("online", who="c:tard", name="Tardive", account=account)
+            self.assertIsNone(self.shut(B), "rien de neuf, rien à redire")
 
     def test_cinq_inconnus_coupent_une_heure_et_l_equipe_est_prevenue_une_fois(self):
         d = self.d

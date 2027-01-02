@@ -1051,7 +1051,7 @@ impl Storm {
                 self.clients[c].enter_at = 0;
                 let who = self.clients[c].who.clone();
                 let name = format!("Nom {}", &who[2..]);
-                self.realm_event(Event::Client { link, passport: Passport { account: format!("compte {c}"), who, name } });
+                self.realm_event(Event::Client { link, passport: Passport { account: air::account_name(c), who, name } });
                 // Tout ce qui n'a pas eu de réponse repart avec la même clé.
                 let again: Vec<(String, String)> = self.clients[c].acts.iter().map(|(k, (d, _))| (k.clone(), d.clone())).collect();
                 for (key, deed) in again {
