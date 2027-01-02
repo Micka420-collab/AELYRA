@@ -44,26 +44,34 @@ void Director::clean(Situation& s) const {
     for (int i = 0; i < s.foes_seen; ++i) s.foes[i].distance = tame(s.foes[i].distance, 0, 1e9, 1e9);
 }
 
-// L'heure a sauté, ou le jeu a dormi : ce qui jouait n'est plus à sa place. On repart du silence, sans oublier ce qui a été entendu.
-void Director::forget() {
-    for (int d = 0; d < kDecks; ++d) { score_.decks[d] = Voice(); tables_[d] = Table(); }
+// Plus rien de ce qui se passait ne compte : ni combat, ni passage prévu, ni signal en attente. Ce qui a été entendu reste su.
+void Director::blank() {
     for (Wait& w : queue_) w.news = -1;
-    stage_ = Stage::Quiet;
     mode_ = Mode::Calm;
     plan_ = Plan();
-    here_ = coming_ = ward_ = watched_ = -1;
-    heat_ = bond_ = quiet_ = hold_ = ducked_ = next_shot_ = look_ = look_far_ = 0;
-    fear_.at = inside_.at = duck_.at = 0;
+    here_ = coming_ = watched_ = -1;
+    heat_ = bond_ = quiet_ = hold_ = 0;
+    fear_.at = 0;
     ended_ = -kNever;
-    score_.mark = score_.tread = score_.zero = 0;
-    carried_ = false;
+    score_.mark = 0;
+}
+
+// L'heure a sauté, ou le jeu a dormi : ce qui jouait n'est plus à sa place. On repart du silence, comme d'un changement de scène.
+void Director::forget(double now) {
+    for (int d = 0; d < kDecks; ++d) { score_.decks[d] = Voice(); tables_[d] = Table(); }
+    stage_ = Stage::Quiet;
+    next_shot_ = duck_.at = 0;
+    score_.tread = score_.zero = 0;
+    // L'heure a reculé : une musique entendue plus tard que maintenant ne compte plus.
+    for (std::vector<double>* when : {&heard_, &crossed_, &met_, &tired_, &told_})
+        for (double& t : *when) if (t > now) t = -kNever;
 }
 
 const Score& Director::tick(const Situation& raw) {
     Situation s = raw;
     clean(s);
     double dt = started_ ? s.now - last_ : 0;
-    if (dt < -1 || dt > 5) { forget(); dt = 0; }
+    if (dt < -1 || dt > 5) { forget(s.now); dt = 0; }
     if (dt < 0) return score_;
     started_ = true;
     last_ = s.now;
@@ -86,12 +94,10 @@ void Director::enter(const Situation& s) {
     const Stage before = stage_;
     stage_ = s.stage;
     halt_gestures(1);
-    mode_ = Mode::Calm;
-    plan_ = Plan();
-    here_ = coming_ = ward_ = watched_ = dungeon_ = -1;
-    since_ = now;
-    for (Wait& w : queue_) w.news = -1;
-    if (stage_ == Stage::World) { quiet_ = before == Stage::Scene ? now + kAfterScene : now; ended_ = -kNever; }
+    blank();
+    if (before == Stage::Title || before == Stage::Choice) dungeon_ = -1;      // une scène dans un donjon n'en rejoue pas l'entrée
+    if (stage_ != Stage::Scene && stage_ != Stage::Feast) score_.tread = score_.zero = 0;      // le départ du choix date la scène suivante
+    if (stage_ == Stage::World && before == Stage::Scene) quiet_ = now + kAfterScene;
     if (stage_ == Stage::Title) next_theme_ = now + 0.5;
     if (stage_ == Stage::Choice) {
         // L'horloge de la scène : le Titan pose un pied maintenant, puis toutes les huit secondes.
@@ -518,7 +524,7 @@ void Director::fight(const Situation& s, double dt) {
             const Piece& p = pieces_[size_t(piece)];
             double at = next_beat(now + 2 * kSoon, 1);
             if (at > now + r_.wait) at = now + 0.25;
-            const double door = double(world::mix64(++fights_ ^ uint64_t(now)) % uint64_t(r_.doors));
+            const double door = double(world::mix64(uint64_t(now) ^ 1) % uint64_t(r_.doors));
             launch(kFight, piece, at - door * std::floor(p.length / p.bar / r_.doors) * p.bar, at);
             t.open.at = 1;
             bar_ = beat_ = at;

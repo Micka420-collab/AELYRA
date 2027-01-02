@@ -523,54 +523,61 @@ void heroes(const Data& d) {
     }
 }
 
+// Une situation qui change au hasard ; `mad` : et des nombres que le jeu ne devrait jamais donner.
+void stir(Player& p, world::Rng& rng, bool mad) {
+    const Data& d = p.data;
+    Situation& s = p.s;
+    constexpr int places = 3, news = 23;
+    if (rng.u() < 0.002) s.stage = rng.u() < 0.85 ? Stage::World : Stage(rng.below(6));
+    if (rng.u() < 0.003) s.place = int(rng.below(uint32_t(places + 1))) - 1;
+    if (rng.u() < 0.002) s.dungeon = rng.u() < 0.3 ? 0 : -1;
+    // Un seul tirage par instruction : l'ordre des arguments d'un appel dépend du compilateur.
+    if (rng.u() < 0.01) {
+        s.foes_seen = 0;
+        for (uint32_t i = rng.below(5); i > 0; --i) {
+            const double far = rng.range(2, 60);
+            const bool fighting = rng.u() < 0.5;
+            const int level = int(rng.below(20));
+            p.foe(far, fighting, level, Rank(rng.below(3)));
+        }
+    }
+    if (rng.u() < 0.003) {
+        s.guard.ward = rng.u() < 0.5 ? 0 : -1;
+        s.guard.phase = 1 + int(rng.below(3));
+        s.guard.phases = 1 + int(rng.below(3));
+        s.guard.life = rng.u();
+        s.guard.fighting = rng.u() < 0.6;
+        s.guard.down = rng.u() < 0.2;
+    }
+    if (rng.u() < 0.02) { s.life = rng.u(); s.allies = int(rng.below(6)); s.closeness = rng.u(); }
+    if (rng.u() < 0.01) { s.indoors = rng.u() < 0.3; s.dead = rng.u() < 0.1; s.third = rng.u() < 0.2; }
+    if (rng.u() < 0.02) { s.watched = int(rng.below(6)) - 1; s.greeted += rng.u() < 0.3; s.entry = rng.u() < 0.5; s.leaving = rng.u() < 0.1; }
+    if (rng.u() < 0.004) { s.x = d.ronde.orea.x + rng.range(-1500, 1500); s.y = d.ronde.orea.y + rng.range(-1500, 1500); }
+    if (rng.u() < 0.01) p.chef.tell(int(rng.below(uint32_t(news + 3))) - 1);
+    if (mad && rng.u() < 0.01) {
+        const double odd[] = {kNan, kInf, -kInf, -1e300, 1e300, 0};
+        double* const fields[] = {&s.x, &s.y, &s.life, &s.closeness, &s.zero, &s.guard.life, &s.foes[0].distance};
+        *fields[rng.below(7)] = odd[rng.below(6)];
+        s.place = int(rng.next() % 40) - 20;
+        s.guard.ward = int(rng.next() % 9) - 4;
+        s.foes_seen = int(rng.next() % 99) - 40;
+        s.guard.phase = int(rng.next() % 2000000000u) - 1000000000;
+        s.guard.phases = int(rng.next() % 9) - 4;
+        s.allies = int(rng.next() % 2000000000u) - 1000000000;
+        s.level = int(rng.next() % 2000000000u) - 1000000000;
+    }
+}
+
 // Des parties folles : n'importe quoi, n'importe quand, des nombres indéfinis, des trous dans le temps.
 uint64_t wild(const Data& d, uint64_t seed, double hours, bool mad, long long* asked = nullptr) {
     world::Rng rng(seed);
     Player p(d, kStart + double(seed % 1000) * 60);
     uint64_t print = 0xCBF29CE484222325ull;
     const auto note = [&](double v) { print = (print ^ uint64_t(int64_t(std::floor(v * 1e6 + 0.5)))) * 0x100000001B3ull; };
-    const int places = 3, news = 23;
     long long count = 0;
     for (double end = p.s.now + hours * 3600; p.s.now < end;) {
         Situation& s = p.s;
-        if (rng.u() < 0.002) s.stage = rng.u() < 0.85 ? Stage::World : Stage(rng.below(6));
-        if (rng.u() < 0.003) s.place = int(rng.below(uint32_t(places + 1))) - 1;
-        if (rng.u() < 0.002) s.dungeon = rng.u() < 0.3 ? 0 : -1;
-        // Un seul tirage par instruction : l'ordre des arguments d'un appel dépend du compilateur.
-        if (rng.u() < 0.01) {
-            s.foes_seen = 0;
-            for (uint32_t i = rng.below(5); i > 0; --i) {
-                const double far = rng.range(2, 60);
-                const bool fighting = rng.u() < 0.5;
-                const int level = int(rng.below(20));
-                p.foe(far, fighting, level, Rank(rng.below(3)));
-            }
-        }
-        if (rng.u() < 0.003) {
-            s.guard.ward = rng.u() < 0.5 ? 0 : -1;
-            s.guard.phase = 1 + int(rng.below(3));
-            s.guard.phases = 1 + int(rng.below(3));
-            s.guard.life = rng.u();
-            s.guard.fighting = rng.u() < 0.6;
-            s.guard.down = rng.u() < 0.2;
-        }
-        if (rng.u() < 0.02) { s.life = rng.u(); s.allies = int(rng.below(6)); s.closeness = rng.u(); }
-        if (rng.u() < 0.01) { s.indoors = rng.u() < 0.3; s.dead = rng.u() < 0.1; s.third = rng.u() < 0.2; }
-        if (rng.u() < 0.02) { s.watched = int(rng.below(6)) - 1; s.greeted += rng.u() < 0.3; s.entry = rng.u() < 0.5; s.leaving = rng.u() < 0.1; }
-        if (rng.u() < 0.004) { s.x = d.ronde.orea.x + rng.range(-1500, 1500); s.y = d.ronde.orea.y + rng.range(-1500, 1500); }
-        if (rng.u() < 0.01) p.chef.tell(int(rng.below(uint32_t(news + 3))) - 1);
-        if (mad && rng.u() < 0.01) {
-            const double odd[] = {kNan, kInf, -kInf, -1e300, 1e300, 0};
-            double* const fields[] = {&s.x, &s.y, &s.life, &s.closeness, &s.zero, &s.guard.life, &s.foes[0].distance};
-            *fields[rng.below(7)] = odd[rng.below(6)];
-            s.place = int(rng.next() % 40) - 20;
-            s.guard.ward = int(rng.next() % 9) - 4;
-            s.foes_seen = int(rng.next() % 99) - 40;
-            s.guard.phase = int(rng.next() % 2000000000u) - 1000000000;
-            s.guard.phases = int(rng.next() % 9) - 4;
-            s.allies = int(rng.next() % 2000000000u) - 1000000000;
-            s.level = int(rng.next() % 2000000000u) - 1000000000;
-        }
+        stir(p, rng, mad);
         if (mad && rng.u() < 0.0005) { s.now += rng.range(-500, 500); p.both = p.twice = 0; p.before = Score(); }
         const long long had = g_asked;
         const Score& score = p.step(rng.range(0.008, 0.06));
@@ -586,6 +593,209 @@ void wilds(const Data& d) {
     long long asked = 0;
     for (uint64_t seed = 1; seed <= 24; ++seed) wild(d, seed, 1, seed % 2 == 0, &asked);
     check(asked == 0, "de la mémoire demandée en jouant", double(asked));
+}
+
+// Ce que le chef garde d'une situation folle, nombre par nombre : une partie folle peut passer malgré un calcul faux.
+void numbers(const Data& d) {
+    g_about = "un nombre fou";
+    Player p(d, kStart, "orea_quay");
+    p.step();
+    const Situation sane = p.s;
+    struct Real { const char* name; double& (*of)(Situation&); double low, high, other; };
+    const Real reals[] = {
+        {"l'heure du serveur", [](Situation& s) -> double& { return s.now; }, 0, 1e12, sane.now}, {"l'heure du ciel", [](Situation& s) -> double& { return s.hour; }, 0, 24, 12},
+        {"x", [](Situation& s) -> double& { return s.x; }, -1e7, 1e7, 0}, {"y", [](Situation& s) -> double& { return s.y; }, -1e7, 1e7, 0},
+        {"la vie", [](Situation& s) -> double& { return s.life; }, 0, 1, 1}, {"la foule", [](Situation& s) -> double& { return s.closeness; }, 0, 1, 0},
+        {"l'instant zéro", [](Situation& s) -> double& { return s.zero; }, 0, 1e12, 0}, {"la vie du gardien", [](Situation& s) -> double& { return s.guard.life; }, 0, 1, 1},
+        {"le premier ennemi", [](Situation& s) -> double& { return s.foes[0].distance; }, 0, 1e9, 1e9}, {"le dernier ennemi", [](Situation& s) -> double& { return s.foes[kFoes - 1].distance; }, 0, 1e9, 1e9}};
+    for (const Real& r : reals) {
+        const double middle = (r.low + r.high) / 2;
+        const double given[] = {kNan, kInf, 1e300, -kInf, -1e300, middle, r.low, r.high}, kept[] = {r.other, r.high, r.high, r.low, r.low, middle, r.low, r.high};
+        for (int i = 0; i < 8; ++i) {
+            Situation s = sane;
+            s.foes_seen = kFoes;
+            r.of(s) = given[i];
+            p.chef.clean(s);
+            check(r.of(s) == kept[i], r.name, given[i]);
+        }
+    }
+    struct Whole { const char* name; int& (*of)(Situation&); int last; bool index; };      // un numéro hors liste devient -1 ; un nombre est ramené entre 0 et `last`
+    int guards = 0;
+    for (const Json& j : d.rules["donjons"].items) guards += int(j["gardiens"].items.size());
+    const Whole wholes[] = {
+        {"le lieu", [](Situation& s) -> int& { return s.place; }, int(d.rules["lieux"].items.size()) - 1, true}, {"le donjon", [](Situation& s) -> int& { return s.dungeon; }, int(d.rules["donjons"].items.size()) - 1, true},
+        {"le gardien", [](Situation& s) -> int& { return s.guard.ward; }, guards - 1, true}, {"le héros regardé", [](Situation& s) -> int& { return s.watched; }, kHeroes - 1, true},
+        {"les compagnons", [](Situation& s) -> int& { return s.allies; }, 100, false}, {"les ennemis", [](Situation& s) -> int& { return s.foes_seen; }, kFoes, false}};
+    for (const Whole& w : wholes)
+        for (int given : {-2147483647 - 1, -7, -1, 0, w.last, w.last + 1, 2147483647}) {
+            Situation s = sane;
+            w.of(s) = given;
+            p.chef.clean(s);
+            check(w.of(s) == (given >= 0 && given <= w.last ? given : w.index ? -1 : given < 0 ? 0 : w.last), w.name, given);
+        }
+}
+
+// Deux chefs décident-ils la même chose ? Aux numéros de série près, qui ne font que grandir, et deux platines jumelles se valent.
+bool alike(const Voice& a, const Voice& b) {
+    if (a.piece != b.piece) return false;
+    if (a.piece >= 0 && (a.origin != b.origin || a.from != b.from || a.until != b.until)) return false;
+    for (int l = 0; l < kLayers; ++l) if (a.gain[l] != b.gain[l]) return false;
+    return true;
+}
+// Rend ce qui diffère, ou rien.
+const char* apart(const Player& a, const Player& b, unsigned shots_a, unsigned shots_b) {
+    const Score &x = a.chef.score(), &y = b.chef.score();
+    if (!alike(x.decks[kPlace], y.decks[kPlace])) return "le calme";
+    if (!alike(x.decks[kFight], y.decks[kFight])) return "le combat";
+    for (int d : {int(kGestureA), int(kHaltA)})
+        if (!(alike(x.decks[d], y.decks[d]) && alike(x.decks[d + 1], y.decks[d + 1])) && !(alike(x.decks[d], y.decks[d + 1]) && alike(x.decks[d + 1], y.decks[d]))) return d == kHaltA ? "les haltes" : "les gestes";
+    for (const Shot& s : x.shots) {
+        bool found = s.serial <= shots_a;
+        for (const Shot& t : y.shots) found = found || (t.serial > shots_b && t.piece == s.piece && t.layer == s.layer && t.at == s.at);
+        if (!found) return "les signaux";
+    }
+    if (x.mark != y.mark || x.tread != y.tread || x.zero != y.zero) return "les instants";
+    if (x.carried != y.carried || x.foot.at != y.foot.at || a.chef.plan().origin != b.chef.plan().origin) return "le Titan";
+    return a.chef.heat() != b.chef.heat() || a.chef.danger() != b.chef.danger() || a.chef.bond() != b.chef.bond() ? "la tension" : nullptr;
+}
+unsigned last_shot(const Player& p) { unsigned last = 0; for (const Shot& s : p.chef.score().shots) last = s.serial > last ? s.serial : last; return last; }
+
+// Un chef qui a vécu et un chef neuf, devant la même suite : ils doivent décider la même chose, à chaque battement.
+void together(Player& a, Player& b, uint64_t seed, double seconds) {
+    const bool still = seed % 2 == 0;             // rien ne bouge : assez longtemps pour qu'un Titan passe
+    world::Rng one(seed), two(seed);
+    const unsigned shots_a = last_shot(a), shots_b = last_shot(b);
+    const double start = a.s.now;
+    a.beat = b.beat = 0.1;
+    while (a.s.now < start + seconds) {
+        if (!still && a.s.now > start + 1) { stir(a, one, false); stir(b, two, false); }
+        a.step();
+        b.step();
+        const char* what = apart(a, b, shots_a, shots_b);
+        check(!what, what, a.s.now - start);
+        if (what) return;
+    }
+}
+
+// Après un saut d'horloge, et après une scène, rien d'avant ne revient : le chef se conduit comme un chef neuf.
+void departures(const Data& d) {
+    enum { kWalk, kFighting, kGuardian, kGate, kLeaving, kFeasting, kTitle, kJustFought, kLate, kLives };
+    const double lap = d.ronde.lap, close = kStart + 116.6 * 60;      // Aumelin au plus près des Sentiers, à chaque tour
+    // Le même lieu dans les dernières secondes de sa musique : le calme y attend le tour d'après.
+    const Player any(d, close);
+    const Piece& walk = any.chef.pieces()[size_t(any.chef.piece("sentiers_ambre_calme"))];
+    const double base = close + 20 * lap, round = walk.length, late = std::ceil(base / (3 * round)) * 3 * round + 2 * round - 60;
+    const auto stand = [&](Player& p) {
+        p.s.place = p.chef.place("amber_paths");
+        p.s.x = d.ronde.orea.x + 110;
+        p.s.y = d.ronde.orea.y + 330;
+    };
+    // Une vie d'avant, qui s'arrête au pire moment : un passage prévu, un combat, un gardien, l'entrée d'un donjon, un départ donné…
+    const auto live = [&](Player& p, int kind) {
+        world::Rng rng(uint64_t(kind) + 1);
+        p.beat = 0.1;
+        p.run(40, [&] { if (kind != kLate) stir(p, rng, false); });
+        const double now = p.s.now;
+        p.s = Situation();
+        p.s.now = now;
+        p.s.level = 10;
+        stand(p);
+        p.step();
+        p.s.stage = kind == kLeaving ? Stage::Choice : kind == kFeasting ? Stage::Feast : kind == kTitle ? Stage::Title : Stage::World;
+        p.s.watched = 2;
+        p.s.closeness = 1;
+        if (kind == kFighting || kind == kJustFought) { p.foe(8, true); p.foe(9, true, 12, Rank::Elite); p.foe(15, false); }
+        if (kind == kGuardian) { p.s.guard = {0, 2, 2, 0.4, true, false}; p.s.allies = 3; }
+        p.run(26, [&] { if (kind == kGuardian) p.chef.tell(p.chef.news("accord")); });
+        if (kind == kGate) { p.s.dungeon = 0; p.s.indoors = true; }
+        if (kind == kLeaving) p.s.leaving = true;
+        if (kind == kJustFought) p.s.foes_seen = 0;
+        p.run(4);
+        for (const char* fact : {"level_up", "loot_rare", "quest_done"}) p.chef.tell(p.chef.news(fact));
+        p.run(1);
+    };
+    const auto blank = [&](Player& p, int kind, Stage first) {
+        const double now = p.s.now;
+        p.s = Situation();
+        p.s.now = now;
+        p.s.level = 10;
+        p.s.stage = first;
+        p.s.watched = 2;
+        p.s.closeness = 0.7;
+        stand(p);
+        if (kind % 2) p.foe(6, true);                 // aussitôt un combat, ou le calme et un Titan
+    };
+    const Stage firsts[] = {Stage::World, Stage::Feast, Stage::Title, Stage::Choice};
+    for (int turn = 0; turn < 8 * kLives; ++turn) {      // chaque vie, chaque nouveau départ, immobile puis remuant
+        const int kind = turn / 8;
+        const Stage first = firsts[turn / 2 % 4];
+        const double from = kind == kLate ? late : base, calm = kind == kLate ? 2000 : 75, seconds = kind == kLate ? 400 : 150;      // un Titan passera, ou aucun
+        for (double leap : {7.0, -7.0}) {
+            g_about = leap > 0 ? "après un saut en avant" : "après un saut en arrière";
+            Player a(d, from);
+            live(a, kind);
+            a.s.now = base + leap * lap - calm;
+            Player b(d, a.s.now);
+            blank(a, kind, first);
+            blank(b, kind, first);
+            together(a, b, uint64_t(turn), seconds);
+        }
+        g_about = "après une longue scène";
+        Player a(d, from);
+        live(a, kind);
+        a.s.stage = Stage::Scene;
+        a.beat = 4.9;
+        while (a.s.now < base + 2 * lap - calm) a.step();
+        Player b(d, a.s.now);
+        b.s.stage = Stage::Scene;
+        b.step();
+        a.beat = b.beat;
+        a.step();
+        const double zero = a.chef.score().zero;
+        blank(a, kind, first);
+        blank(b, kind, first);
+        if (kind != kLeaving || first != Stage::Feast) { together(a, b, uint64_t(turn), seconds); continue; }
+        a.step();                                     // une seule chose traverse la scène : le départ du choix date la fête
+        check(zero > 0 && a.chef.score().decks[kPlace].origin == zero, "la fête a perdu l'instant zéro", zero);
+    }
+    g_about = "une scène";
+    for (int kind = 0; kind < kLives; ++kind) {
+        Player a(d, close - 130 + 97 * kind);
+        live(a, kind);
+        check(a.chef.plan().origin > 0 || kind != kWalk, "aucun Titan n'était prévu");
+        const unsigned shots = last_shot(a);
+        a.s.stage = Stage::Scene;
+        a.run(2);
+        a.run(6, [&] { check(a.loud() == 0 && last_shot(a) == shots && a.chef.plan().origin == 0, "la musique du jeu continue pendant la scène", kind); });
+        blank(a, 0, Stage::World);
+        a.run(11.5, [&] { check(a.loud() == 0 && last_shot(a) == shots, "elle ne laisse pas un silence derrière elle", kind); });
+    }
+    // Dans un donjon : son entrée se joue en y entrant, et seulement alors.
+    g_about = "l'entrée d'un donjon";
+    Player p(d, kStart + 50, "orea_quay");
+    const int entry = p.chef.piece("maillons_entree");
+    const auto entries = [&](double seconds) {
+        int count = 0;
+        p.run(seconds, [&] { for (int g : {int(kGestureA), int(kGestureB)}) count += p.chef.score().decks[g].piece == entry && p.chef.score().decks[g].serial != p.before.decks[g].serial; });
+        return count;
+    };
+    p.run(2);
+    p.s.dungeon = 0;
+    check(entries(40) == 1, "elle manque");
+    p.s.stage = Stage::Scene;
+    p.run(15);
+    p.s.stage = Stage::World;
+    check(entries(40) == 0, "une scène la rejoue");
+    p.s.now += 500;
+    check(entries(40) == 0, "un saut d'horloge la rejoue");
+    p.s.dungeon = -1;
+    p.run(5);
+    p.s.dungeon = 0;
+    check(entries(40) == 1, "elle manque au retour");
+    p.s.stage = Stage::Title;
+    p.run(5);
+    p.s.stage = Stage::World;
+    check(entries(40) == 1, "elle manque en revenant du titre");
 }
 
 // Chaque nombre, chaque mot et chaque liste des deux tables est abîmé à son tour : refusé, ou sans danger.
@@ -748,7 +958,7 @@ int main(int argc, char** argv) {
     if (order == "empreinte") { std::printf("%016llx\n", static_cast<unsigned long long>(wild(d, 813, 6, false))); return g_failed ? 1 : 0; }
     struct { const char* name; void (*run)(const Data&); } const proofs[] = {
         {"Les pas des Titans", feet}, {"Le calme et ses silences", calm}, {"La nuit", night}, {"Le danger", danger}, {"Les passages", titans}, {"Le combat", fights},
-        {"Le gardien d'un donjon", guards}, {"Les signaux", signals}, {"Le choix du héros et la fête", heroes}, {"Les parties folles", wilds}, {"Les tables abîmées", hostile}};
+        {"Le gardien d'un donjon", guards}, {"Les signaux", signals}, {"Le choix du héros et la fête", heroes}, {"Les parties folles", wilds}, {"Les nombres fous", numbers}, {"Les départs", departures}, {"Les tables abîmées", hostile}};
     for (auto& proof : proofs) {
         if (argc > 3 && std::string(proof.name).find(argv[3]) == std::string::npos) continue;
         const int failed = g_failed, checks = g_checks;

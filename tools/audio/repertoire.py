@@ -16,12 +16,14 @@ from .oeuvres.zones import _dessous_orea
 
 ETATS = ('validee', 'a_ecouter', 'a_refaire')
 # Gardées par Micka sur la table d'écoute, le 2 janvier 2027. Qui change l'une d'elles à l'oreille la retire d'ici : elle est à réécouter.
-# Le combat en forêt et le Casque rouge, gardés eux aussi, ont changé d'instruments depuis.
+# Le soin de justesse.py a aussi touché quelques notes de orea_quai_calme, arrivee_fete, arrivee_scene et choix_necromancer_depart, à plus de 12 dB sous la musique.
 GARDEES = {
-    'sentiers_ambre_calme', 'orea_quai_calme', 'orea_quai_passage', 'dessous_orea_calme', 'arrivee_fete', 'arrivee_scene', 'choix_du_heros', 'haltes_entree',
+    'sentiers_ambre_calme', 'orea_quai_calme', 'orea_quai_passage', 'dessous_orea_calme', 'arrivee_fete', 'arrivee_scene', 'haltes_entree',
     *(quoi for h in choix.HEROS for quoi in (f'choix_{h}_salut', f'choix_{h}_depart', f'halte_{h}')),
     'maillons_entree', 'maillons_leve', 'maillons_mue', 'maillons_fin', 'victoire_boss', 'premiere_victoire',
 }
+# Gardées ce jour-là, changées depuis : la note qui gênait au choix du héros, les instruments du combat en forêt et du Casque rouge.
+CHANGEES = {'choix_du_heros', 'combat_terre', 'heaume_rouge'}
 GENRES = ('theme', 'exploration', 'ville', 'combat', 'boss', 'fete', 'choix', 'passage', 'signal', 'scene', 'ambiance')
 
 

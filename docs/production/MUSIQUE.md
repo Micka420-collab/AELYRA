@@ -1,6 +1,6 @@
 # Musique et ambiances
 
-État : **44 pièces et cinq ambiances sont prêtes.** Micka a choisi « Le Serment » et « Le géant passe », puis en a gardé 29 autres sur sa table d'écoute, le 2 janvier 2027. Restent à écouter les 16 signaux courts, et deux pièces gardées ce jour-là qui ont changé d'instruments depuis : le combat en forêt et le Casque rouge. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. Le chef d'orchestre du jeu est écrit et essayé hors du jeu. **Rien ne joue encore dans Unreal.**
+État : **44 pièces et cinq ambiances sont prêtes.** Micka a choisi « Le Serment » et « Le géant passe », puis en a gardé 31 autres sur sa table d'écoute, le 2 janvier 2027. Trois de celles-là ont changé depuis et sont à réécouter : la musique du choix du héros, le combat en forêt et le Casque rouge. Les 16 signaux courts n'ont pas encore été écoutés. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. Le chef d'orchestre du jeu est écrit et essayé hors du jeu. **Rien ne joue encore dans Unreal.**
 
 `python tools/audio/aelyra_son.py liste` donne l'état de chaque pièce.
 
@@ -74,7 +74,7 @@ Ces parties ont montré ce qu'aucun contrôle ne voyait : un calme qui commença
 
 ## Une note s'entend comme elle est écrite
 
-Un chanteur qui tient un si, bouche ouverte, peut donner plus de force à sa troisième harmonique qu'à tout le reste. L'oreille entend alors un fa dièse aigu, comme un sifflement : la note même que le monde a oubliée. [justesse.py](../../tools/audio/justesse.py) écoute chaque note rendue, cherche les harmoniques étrangères à la gamme qui prennent le dessus, et les baisse le temps de la note. Il en a trouvé 27 dans les pièces prêtes, chez le Nécromancien, au violon du quai et au tuba. « Le Serment » et « Le géant passe » restent tels quels : il n'y a rien trouvé.
+Un chanteur qui tient un si, bouche ouverte, peut donner plus de force à sa troisième harmonique qu'à tout le reste. L'oreille entend alors un fa dièse aigu, comme un sifflement : la note même que le monde a oubliée. [justesse.py](../../tools/audio/justesse.py) écoute chaque note rendue, cherche les harmoniques étrangères à la gamme qui prennent le dessus, et les baisse le temps de la note. Il en a corrigé 43 dans les pièces prêtes : neuf dans la musique du choix du héros, celle que Micka avait signalée comprise, et quatre et deux au tuba du Casque rouge et du combat en forêt. Les autres sont dans quatre pièces que Micka avait déjà gardées : douze au violon du Quai des Marées, dix à celui de la fête, cinq à celui de la scène de l'arrivée, une dans le départ du Nécromancien. Là, la différence reste à plus de 12 dB sous la musique. « Le Serment » et « Le géant passe » restent tels quels : il n'y a rien trouvé.
 
 ## Se servir de l'outil
 

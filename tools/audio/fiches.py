@@ -14,7 +14,7 @@ import re
 from urllib.parse import urlsplit
 
 from . import droits
-from .repertoire import Piece, pieces
+from .repertoire import CHANGEES, GARDEES, Piece, pieces
 
 BIBLIOTHEQUE = droits.DEPOT / 'assets' / 'library'
 FICHES = BIBLIOTHEQUE / 'fiches' / 'audio-music.json'
@@ -96,12 +96,13 @@ def musiques() -> list[dict]:
     for p in pieces().values():
         if p.etat == 'a_refaire':
             continue
-        voulue = p.etat == 'validee'
+        note = ("Gardée par Micka sur la table d'écoute, le 2 janvier 2027." if p.id in GARDEES else 'Choisie par Micka.' if p.etat == 'validee' else
+                "Gardée par Micka sur la table d'écoute, le 2 janvier 2027 ; changée depuis, à réécouter." if p.id in CHANGEES else "Mesurée et comparée ; pas encore écoutée par quelqu'un.")
         sortie.append(_fiche(nom_de_fiche(p), p.titre, 'AELYRA', 'AELYRA', f'{DEPOT_PUBLIC}/blob/main/tools/audio/repertoire.py',
                              {'id': 'LicenseRef-AELYRA', 'verified': True, 'verified_at': '2027-01-02', 'proof': f'{DEPOT_PUBLIC}/blob/main/LICENSE', 'attribution': 'AELYRA'}, p.usage,
                              ("De vrais enregistrements, mis en place par du code que les agents IA du projet ont écrit ; aucun son n'est généré." if p.genre == 'ambiance' else
                               "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique.") + ' Crédits des sons dans la fiche livrée avec le fichier.', True,
-                             {'status': 'licence_verifiee', 'note': 'Écoutée et choisie par Micka.' if voulue else 'Mesurée et comparée ; pas encore écoutée par quelqu\'un.'}))
+                             {'status': 'licence_verifiee', 'note': note}))
     return sortie
 
 

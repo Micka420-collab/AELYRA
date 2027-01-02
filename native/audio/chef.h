@@ -146,6 +146,7 @@ public:
     const Score& tick(const Situation& s);
     const Score& score() const { return score_; }
     int wanted(const Situation& s, int* out, int most) const;   // les pièces à garder prêtes ici
+    void clean(Situation& s) const;                      // chaque nombre ramené dans ses bornes ; tick() commence par là
 
     // Pour les essais et pour l'éditeur.
     double heat() const { return heat_; }
@@ -174,8 +175,8 @@ private:
     bool name(const Json& from, const char* key, const std::string& where, int& out, bool needed = true, int parts = 0);
     static int part_of(const std::string& layer);
 
-    void clean(Situation& s) const;
-    void forget();
+    void blank();
+    void forget(double now);
     void enter(const Situation& s);
     void launch(int deck, int piece, double origin, double from);
     bool clear(int deck, int piece, double down);
@@ -212,7 +213,7 @@ private:
 
     Score score_;
     Table tables_[kDecks];
-    unsigned serial_ = 0, shots_ = 0, fights_ = 0;
+    unsigned serial_ = 0, shots_ = 0;
     bool started_ = false;
     double last_ = 0;
     Stage stage_ = Stage::Quiet;
