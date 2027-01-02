@@ -3,6 +3,7 @@
     python -m tools.combat.balance duels --runs 40
     python -m tools.combat.balance donjons --runs 20 --only dg_breach
     python -m tools.combat.balance equipe --runs 40      # boss seulement : ensemble, ou chacun pour soi
+    python -m tools.combat.balance ages --runs 10        # chaque créature sauvage, jeune, adulte, de longue date, doyenne
     python -m tools.combat.balance ajuster --runs 40     # propose un réglage par classe
     python -m tools.combat.balance duels --parfaits      # anciens robots, sans hésitation
     python -m tools.combat.balance donjons --trempes 5   # tout le monde a trempé ses pièces à fond
@@ -98,6 +99,30 @@ def duels(pool, runs, human, levels=((10, "rare"), (20, "epic")), skill=.75, cla
     return out
 
 
+def ages(pool, runs, human, skill=.75, only=None):
+    """Chaque créature sauvage, à chaque âge : une personne de son niveau, puis deux. Rend la part de victoires et la durée."""
+    r, out = ref(), {}
+    wild = [c for c in only or sorted(r.creature_combat) if not r.creature_combat[c]["boss"]]
+    for age in r.ages:
+        for name, classes in (("seul", None), ("à deux", ("blade", "staff"))):
+            jobs = []
+            for c in wild:
+                lv = r.creatures[c]["level"]
+                gear = "common" if lv < 3 else "uncommon" if lv < 8 else "rare" if lv < 14 else "epic"
+                jobs += [([(k, lv, gear, skill) for k in classes or (CLASSES[s % 5],)], [(c + "/" + age, 1)], s + 1, 16, 1.0, 1.0, 240, human) for s in range(runs)]
+            rows = list(pool.map(spar, jobs, chunksize=4))
+            for i, c in enumerate(wild):
+                mine = rows[i * runs:(i + 1) * runs]
+                out[c, age, name] = mean(x["win"] for x in mine), median(x["time"] for x in mine)
+            won, took = [out[c, age, name][0] for c in wild], [out[c, age, name][1] for c in wild]
+            print("%-7s %-7s victoires %3.0f %% (pire %3.0f %%, %s)   durée médiane %3.0f s" % (age, name, 100 * mean(won), 100 * min(won), wild[won.index(min(won))], median(took)), flush=True)
+    return out
+
+
+def spar(args):
+    return fight(*args[:7], human=args[7])
+
+
 def average(table, a):
     return mean(table[a, b][0] if (a, b) in table else 1 - table[b, a][0] for b in CLASSES if b != a)
 
@@ -152,7 +177,7 @@ def dungeons(pool, runs, human, only=None, groups=None, tries=1, tempers=0):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=("duels", "donjons", "equipe", "ajuster"))
+    p.add_argument("what", choices=("duels", "donjons", "equipe", "ages", "ajuster"))
     p.add_argument("--runs", type=int, default=20)
     p.add_argument("--only", nargs="*")
     p.add_argument("--groupes", nargs="*")
@@ -172,6 +197,8 @@ def main():
             out = duels(pool, a.runs, human, levels, skill=a.adresse, seed=a.graine)
             show_duels(out)
             flat = {"%d %s/%s" % (lv, *pair): v for lv, t in out.items() for pair, v in t.items()}
+        elif a.what == "ages":
+            flat = {"%s %s %s" % k: v for k, v in ages(pool, a.runs, human, a.adresse, a.only).items()}
         elif a.what == "equipe":
             flat = {"%s %s" % k: v for k, v in teams(pool, a.runs, human, a.only, a.groupes, a.adresse).items()}
         else:
