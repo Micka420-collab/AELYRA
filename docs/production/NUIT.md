@@ -5,7 +5,7 @@ Demande de Micka, le 30 décembre 2026 : des monstres qui apparaissent la nuit s
 | | |
 |---|---|
 | Identifiant | `nuit` : toutes les valeurs sont dans [`design/data/night.json`](../../design/data/night.json) |
-| État | Dans le serveur de zone et dans la carte d'Oréa. Pas encore visible dans Unreal, et jamais joué par de vraies personnes |
+| État | Dans le serveur de zone et dans la carte d'Oréa, et visible dans l'aperçu de la carte. Pas encore dans Unreal, et jamais joué par de vraies personnes |
 | Provenance | Règles, textes et code écrits pour AELYRA. Aucune ressource de tiers, aucun son, aucun modèle |
 | Licence | Tous droits réservés, voir [LICENSE](../../LICENSE) |
 | Budget | 0 €. Serveur : 0,2 ms par pas en général, moins de 2 ms au plus, avec 100 joueurs et 145 bêtes de nuit au combat, sur les 50 ms d'un pas |
@@ -107,6 +107,18 @@ Le serveur, avec 100 personnes et 145 bêtes dans la Grève des Mues sous trois 
 
 Une bête de nuit laisse plus souvent un objet : sa chance est multipliée par ses lunes, sans jamais dépasser celle des bêtes les plus vieilles (×8). L'or d'une bête ne change pas. Les limites de chasse par jour non plus, et elles comptent ensemble les bêtes du jour et de la nuit : passer ses nuits à chasser ne les contourne pas.
 
+## La voir dans l'aperçu de la carte
+
+L'aperçu, qui s'ouvre dans un navigateur, joue les nuits avec le moteur de la carte : mêmes meutes, aux mêmes endroits, aux mêmes heures que dans le serveur. **Ce n'est pas le jeu.** Les bêtes y sont des formes simples, sans son, et elles ne frappent pas.
+
+- **Elles sortent, marchent et se voient de loin.** Une meute sort de terre une bête après l'autre, puis suit son chemin en file. Ses yeux brillent de la couleur de ses lunes : jaune, orange ou rouge.
+- **L'écran dit le danger.** Chaque veille s'annonce. Sous le nom du lieu, on lit la veille en cours et une, deux ou trois lunes ; dans une zone sûre, « à l'abri ».
+- **Elles sentent, appellent et renoncent.** Une meute qui sent le visiteur le suit et l'entoure. Ses feintes s'annoncent par les yeux. Quand il s'éloigne, elle retourne à son chemin.
+- **« Approcher une meute »**, dans le panneau du ciel ou sur la carte, mène à un endroit d'où on la voit venir sans être senti. Les 54 chemins en ont un.
+- **La carte montre les chemins**, et la couleur de leur danger à l'heure choisie.
+
+`python -m tools.world.build preview DOSSIER --three three-0.180.0.tgz --night` construit la même page, ouverte à la tombée de la nuit devant une meute.
+
 ## Comment c'est fait
 
 | Fichier | Rôle |
@@ -117,6 +129,8 @@ Une bête de nuit laisse plus souvent un objet : sa chance est multipliée par s
 | `native/zone/realm.cpp` | Le serveur : sortie, marche, flair, appel, poursuite, retour, butin, départ à l'aube |
 | `native/zone/wilds.h` | Donne au serveur les camps et les meutes d'une carte, tout ou rien |
 | `native/life/clock.h` | L'heure du ciel, commune avec les habitants et la carte |
+| `native/world/preview/night.js` | Les meutes dans l'aperçu : sortie, marche, yeux, flair, appel, retour |
+| `native/world/preview/watch.js` | Ce que l'aperçu calcule seul, sans image : l'heure, les sens, l'endroit d'où regarder |
 
 Trois choses rendent la nuit solide. Le serveur décide seul : un client n'envoie jamais où est une meute ni ce qu'elle vaut. Tout se calcule depuis l'heure et la graine : deux serveurs, la carte et l'aperçu trouvent la même meute au même endroit, sans se parler. Et un serveur plein ne fait pas naître plus de bêtes : une meute dort tant que personne n'est à moins de 110 m.
 
@@ -133,7 +147,8 @@ python -m tools.night.orea mesure 4               # les combats et le serveur de
 python -m tools.night.orea sentiers 12            # les sentiers : une minute et demie
 python -m tools.night.lab                         # le banc rapide, sans carte
 python -m tools.night.lab --coups                 # le plus gros coup possible, zone par zone
-python -m unittest tests.world.test_night         # les chemins, relus par un second programme
+python -m unittest tests.world.test_night         # les chemins, relus par un second programme, puis l'essai suivant
+node tests/world/watch.mjs                        # ce que l'aperçu calcule seul
 ```
 
 `tools.night.orea` joue les nuits les plus peuplées jusqu'à ce que chaque meute ait marché au moins une fois : 227 km en deux nuits, aucune bête à plus de 2,2 m de sa place, et aucun des 84 passants des grandes routes, des portes et des haltes n'est touché.
@@ -141,6 +156,7 @@ python -m unittest tests.world.test_night         # les chemins, relus par un se
 ## Limites connues
 
 - Rien ne se voit encore dans Unreal : ni meute en marche, ni cri, ni annonce de la nuit. Le greffon n'a pas été recompilé avec ces règles.
+- Dans l'aperçu, les meutes n'attaquent pas : il montre où elles vont et comment on les voit, pas la dureté d'un combat.
 - Aucune vraie personne n'a joué une nuit. La dureté, la durée et le nombre de meutes sont des propositions.
 - Les mesures viennent de robots sans arbre de compétences. Elles sont à refaire quand celui-ci sera dans `main` : il renforce les joueurs et les bêtes.
 - La marée n'est jouée par aucun serveur. Presque tout le sol des Toits de Halmyre est couvert à marée haute : leurs meutes marcheront dans l'eau tant qu'elles ne sauront pas partir avec la mer.

@@ -361,6 +361,17 @@ class DoorTest(unittest.TestCase):
         tried = set(re.findall(r"\baw_\w+", (build.ROOT / "tests/world/api_bounds.cpp").read_text("utf-8")))
         self.assertEqual(written - tried - {"aw_alloc", "aw_free"}, set(), "fonctions sans essai de bornes")
 
+    def test_page_only_names_what_it_has(self):
+        """Un bouton renommé dans index.html arrêterait la page au chargement. La page de nuit, elle, réécrit trois lignes de ce fichier."""
+        folder = build.SOURCE / "preview"
+        page = (folder / "index.html").read_text("utf-8")
+        have = set(re.findall(r'\bid="([\w-]+)"', page))
+        asked = {name for path in folder.glob("*.js") for name in re.findall(r'(?:\$|getElementById)\("([\w-]+)"\)', path.read_text("utf-8"))}
+        self.assertGreater(len(asked), 40)
+        self.assertEqual(asked - have, set())
+        for old in build.NIGHT:
+            self.assertEqual(page.count(old), 1, old)
+
 
 if __name__ == "__main__":
     unittest.main()

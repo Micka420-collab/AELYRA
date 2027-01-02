@@ -86,6 +86,17 @@ export class Visitor {
     }
     return false;
   }
+  // Vrai si une butte, un mur ou un arbre cache la vue entre deux points [x, y, z]. Tout près de l'œil, le feuillage gêne autant que le tronc.
+  hidden(a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, n = Math.ceil(d / 2.5);
+    for (let i = 1; i < n; i++) { const t = i / n, x = a[0] + dx * t, y = a[1] + dy * t, z = a[2] + (b[2] - a[2]) * t; if (this.ground(x, y) > z || this.inside(x, y, z)) return true; }
+    const cell = v => Math.floor(v / 16), i0 = cell(Math.min(a[0], b[0]) - 3), i1 = cell(Math.max(a[0], b[0]) + 3), j0 = cell(Math.min(a[1], b[1]) - 3), j1 = cell(Math.max(a[1], b[1]) + 3);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const o of this.trees.get(i * 4096 + j) || []) {
+      const T = this.T, x = T[o + 2] - a[0], y = T[o + 3] - a[1], t = (x * dx + y * dy) / d;
+      if (t > -3 && t < d && Math.abs(x * dy - y * dx) / d < this.trunk[T[o]] * T[o + 6] + (t < 14 ? 2.6 : 0.4)) return true;
+    }
+    return false;
+  }
   put(x, y, yaw, lift = 0) { this.pos.set(x, 0, y); this.pos.y = this.floor(x, y, 1e9); for (let i = 0; i < 4; i++) this.push(this.pos); this.pos.y = this.floor(this.pos.x, this.pos.z, 1e9) + lift; this.vel.set(0, 0, 0); if (yaw !== undefined) { this.yaw = yaw; this.face = yaw; } this.air = 0; }
   jump() { if (!this.flying && this.air < 0.12) { this.vel.y = 6.4; this.air = 1; } }
   fly(on) { this.flying = on; this.vel.set(0, 0, 0); if (on) this.pos.y += 2; this.far = on ? 11 : 6.5; }

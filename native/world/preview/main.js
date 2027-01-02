@@ -10,6 +10,8 @@ import { Flora } from "./flora.js";
 import { Grass, Drift } from "./grass.js";
 import { Builds } from "./builds.js";
 import { Life } from "./life.js";
+import { Night } from "./night.js";
+import { nightOf, pass, stamp, tonight } from "./watch.js";
 import { Visitor } from "./visitor.js";
 import { Atlas, RISK } from "./map.js";
 import { Maquette, ROOM } from "./dungeon.js";
@@ -17,6 +19,8 @@ import { engine, tables } from "./engine.js";
 
 const $ = id => document.getElementById(id), HALF = 2016;
 const T = JSON.parse(tables), touch = matchMedia("(pointer: coarse)").matches;
+// La page de la nuit s'ouvre à la tombée du jour, devant le chemin d'une meute.
+const vigil = document.documentElement.dataset.depart === "nuit";
 const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 
 // Cinq profils, les mêmes noms que ceux prévus pour le jeu.
@@ -27,7 +31,7 @@ const PROFILES = {
   ultra: { skin: 3, dear: 4, detail: 1, quads: 32, depth: 8, split: 1.6, trees: [60, 190, 420], under: 190, share: 1, grass: 12, grassReach: 48, shadow: 4096, reach: 1.3, pixels: 2, drift: 260, life: 320 },
   "cinématique": { skin: 2.5, dear: 6, detail: 1, quads: 40, depth: 8, split: 2.0, trees: [95, 280, 700], under: 260, share: 1, grass: 16, grassReach: 60, shadow: 4096, reach: 2, pixels: 2, drift: 320, life: 420 },
 };
-const state = { seed: 813, face: 0, quality: touch ? "moyen" : "élevé", hour: 9.4, flow: true, season: 1, tide: -2.2, cloud: 0.42, tour: true, found: [], at: null };
+const state = { seed: 813, face: 0, quality: touch ? "moyen" : "élevé", hour: 9.4, night: nightOf(Date.now()), flow: true, season: 1, tide: -2.2, cloud: 0.42, tour: true, found: [], at: null };
 const keep = () => { if (S) state.at = [S.v.pos.x, S.v.pos.z, S.v.yaw]; return { carte: state }; };
 window.claude?.hot?.snapshot?.(keep);
 
@@ -65,20 +69,25 @@ async function build() {
   const ground = (x, y) => Math.max(Math.abs(x), Math.abs(y)) > HALF ? -60 : terrain.heightAt(x, y) || coarse(x, y);
   const zoneAt = (x, y) => { const i = Math.round((x + HALF) / 8), j = Math.round((y + HALF) / 8); return i < 0 || j < 0 || i > 504 || j > 504 ? null : world.zones[start.zones[j * 505 + i]] || null; };
   const v = new Visitor(scene, builds.material, $("stage"), ground, bodies, zoneAt, shared.tide), life = new Life(scene, link, world, T.mannequins, ground, shared.tide);
+  const night = life.night = new Night(scene, link, world, T.night, T.combat.records, life, (x, y) => { const z = zoneAt(x, y); return !z || z.risk === "safe" || z.risk === "arena" || T.night.sheltered.includes(z.id); });
+  // Hauteur du sol là où l'on se tient à pied sec, sinon null : ni gouffre, ni lac, ni pente raide, ni mur, ni marée.
+  const stand = (x, y) => { const i = Math.round((x + HALF) / 4), j = Math.round((y + HALF) / 4); if (i < 0 || j < 0 || i > 1008 || j > 1008 || !(start.walk[j * 1009 + i] & 7)) return null; const z = ground(x, y); return z > shared.tide.value + 0.3 && !v.inside(x, y, z + 1) ? z : null; };
   v.forest(flora.trees, flora.treeCount, T.flora.species.map(s => s.shape?.trunk_m || 0));
   const map = new Atlas($("map-canvas"), $("mini-canvas"), start, table, flora.trees, flora.treeCount);
+  map.live = () => night.marks(); map.close = (x, y) => night.close(x, y); if (vigil) map.show.add("pack");
   map.onPick = m => { const c = $("map-card"); c.hidden = !m; if (!m) return; c.querySelector("h3").textContent = m.name; c.querySelector("p").textContent = m.note; };
-  S = { q, link, start, world, scene, sky, terrain, titan, water, flora, grass, drift, builds, life, v, map, zoneAt, ground, moods: new Map(table.map(b => [b.id, b.mood])), found: new Set(state.found), cooldown: 0, taken: 0, season: state.season,
-    dispose() { for (const o of [terrain, titan, water, flora, grass, drift, builds, life, v]) o?.dispose(); } };
+  S = { q, link, start, world, scene, sky, terrain, titan, water, flora, grass, drift, builds, life, night, v, map, zoneAt, ground, stand, moods: new Map(table.map(b => [b.id, b.mood])), found: new Set(state.found), cooldown: 0, taken: 0, season: state.season,
+    dispose() { for (const o of [terrain, titan, water, flora, grass, drift, builds, night, life, v]) o?.dispose(); } };
   renderer.shadowMap.enabled = q.shadow > 0; clock.ratio = 1; resize();
   await builds.finds(Math.floor(state.hour / 6));
   flora.season(state.season);
   v.block = (x, y, from) => { const z = zoneAt(x, y); if (!z || z.risk !== "pvp" || v.consent.has(z.id) || zoneAt(from.x, from.z)?.id === z.id) return false; ask(z); return true; };
   const quay = world.places.find(p => p.id === "quay_square").p, home = state.at || [quay[0] + 5, quay[1] + 42, -1.9];
   travel(home[0], home[1], home[2], true);
+  if (vigil && !state.at) await nightfall();
   proofs(); $("hud").hidden = false; v.locked = false;
   await settle(2600);
-  if (!state.at) arrive();
+  if (!state.at && !vigil) arrive();
   building = false; $("loading").classList.add("gone"); setTimeout(() => { if (!building) $("loading").hidden = true; }, 800);
 }
 async function settle(limit) { const t = performance.now(); do { S.terrain.update(camera.position); S.builds.update(camera.position); await new Promise(r => setTimeout(r, 16)); } while (performance.now() - t < limit && !(S.terrain.settled && S.builds.settled)); }
@@ -100,7 +109,51 @@ function glide(dt) {
   L.q.setFromRotationMatrix(L.m.lookAt(L.eye, L.aim, THREE.Object3D.DEFAULT_UP));
   camera.position.copy(L.eye); camera.quaternion.slerpQuaternions(L.q, camera.quaternion, Math.max(0, (u - 0.8) / 0.2)); camera.updateMatrixWorld();
 }
-for (const t of ["pointerdown", "keydown", "wheel"]) addEventListener(t, land, { capture: true, passive: true });
+for (const t of ["pointerdown", "keydown", "wheel"]) addEventListener(t, () => { if (S) S.gaze = null; land(); }, { capture: true, passive: true });
+
+// La page de la nuit : quelques secondes avant la première veille, là où une meute va sortir de terre. De préférence une nuit de chasse :
+// deux lunes dès la première veille.
+async function nightfall() {
+  const first = tonight(stamp(state.night, state.hour)); let night = first, spot = null;
+  for (let n = first; n < first + 8 && !(spot?.moons > 1 && spot.seen > 0.7); n++) { const s = await S.night.approach(stamp(n, 21) + 1500, null, undefined, S.stand, clear); if (s && (!spot || s.moons > spot.moons || s.seen > spot.seen + 0.2)) { spot = s; night = n; } }
+  Object.assign(state, { night, hour: 20.93 });
+  if (spot) { travel(spot.x, spot.y, spot.yaw, true); gaze(spot); }
+}
+// Tant qu'on ne touche à rien, le regard suit la meute qu'on est venu voir.
+function gaze(spot) { S.v.pitch = spot.pitch; S.gaze = gentle.matches ? null : spot; }
+function follow(dt) {
+  const b = S.gaze && S.night.packs[S.gaze.pack].beasts.find(q => q?.up); if (!b) return;
+  const v = S.v, dx = b.x - v.pos.x, dy = b.y - v.pos.z, turn = Math.atan2(dy, dx) + S.gaze.lean - v.yaw, k = 1 - Math.exp(-dt * 1.5);
+  v.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * k; v.pitch += (Math.max(-0.45, Math.min(0.3, Math.atan2(b.z + 0.5 - v.pos.y - 1.62, Math.hypot(dx, dy)))) - v.pitch) * k;
+}
+const clear = (a, b) => !S.v.hidden(a, b), dark = () => state.hour >= 21 || state.hour < 5;
+// Approcher une meute : celle qu'on nomme, sinon l'une des plus dures du coin. S'il fait jour, la nuit tombe ; si elle dort cette
+// nuit, on va à la première où elle sort. On arrive là où on la voit venir, assez loin pour qu'elle ne sente personne.
+let stalking = false;
+async function stalk(which) {
+  if (stalking || building || !S) return;
+  stalking = true;
+  try {
+    const now = stamp(state.night, state.hour), first = tonight(now), times = dark() ? [null] : [];
+    for (let n = 0; n < 12; n++) for (const h of [21.05, 23.05, 3.05]) if (stamp(first + n, h) > now) times.push([first + n, h]);
+    for (const at of times) {
+      const spot = await S.night.approach(at ? stamp(...at) : now, S.v.pos, which, S.stand, clear); if (!spot) continue;
+      if (at) [state.night, state.hour] = at;
+      for (const id of [S.zoneAt(spot.x, spot.y)?.id, S.night.packs[spot.pack].zone]) if (S.world.zoneById.get(id)?.risk === "pvp") S.v.consent.add(id);
+      if (S.v.flying) S.v.fly(false);
+      travel(spot.x, spot.y, spot.yaw); gaze(spot); S.hush = performance.now() + 3000; sync();
+      return say(spot.name, `Niveau ${spot.level}, danger ${spot.moons} sur 3`, `Elles sentent à ${Math.round(spot.scent)} mètres. Reste là : elles passeront sans te sentir.`);
+    }
+    say("Aucune meute en vue", "D'ici, aucun point ne laisse voir ce chemin sans être senti.");
+  } finally { stalking = false; }
+}
+// La prochaine nuit de cette humeur, juste avant qu'elle ne tombe.
+async function until(mood) {
+  const first = tonight(stamp(state.night, state.hour)), n = S.night.zones.length, z = S.night.index.get(wilds()), rows = await S.night.ahead(first, 60);
+  for (let k = 0; k < 60; k++) if (rows[k * n + z] === mood) { if (k || !dark()) Object.assign(state, { night: first + k, hour: 20.9 }); return sync(); }
+}
+// La zone dont la page annonce la nuit : celle où l'on est, ou la plus proche où les meutes sortent.
+const wilds = () => S.night.wild(S.v.pos.x, S.v.pos.z, S.zoneAt(S.v.pos.x, S.v.pos.z)?.id);
 
 function travel(x, y, yaw, quiet) {
   S.v.put(x, y, yaw); S.v.seen = undefined; S.v.update(0, camera); S.flora.last.x = 1e9; S.zone = undefined;
@@ -131,14 +184,16 @@ function frame(now) {
 function step(dt, now) {
   const { v, sky, terrain, titan, water, flora, grass, drift, builds, life } = S;
   shared.time.value = (now / 1000) % 3600; life.now = shared.time.value;
-  if (state.flow && !building) state.hour = (state.hour + dt / 60) % 24;
+  if (state.flow && !building) pass(state, dt);
   const zone = S.zoneAt(v.pos.x, v.pos.z), calm = zone?.biome || "molt";
   shared.wind.value = { crown: 1.5, star: 1.7, bridgehead: 1.7, suture: 1.3, gallery: 0.4, fold: 0.6 }[calm] || 1;
+  if (S.gaze && !building) follow(dt);
   v.update(building ? 0 : dt, camera);
   if (S.flight) glide(building ? 0 : dt);
   if (S.landing > now && !v.flying) { const f = v.floor(v.pos.x, v.pos.z, 1e9); if (Math.abs(f - v.pos.y) < 6) v.pos.y = Math.max(f, v.pos.y); }
   sky.update(state.hour, calm, camera.position, v.pos, dt, state.cloud);
   terrain.update(camera.position); water.update(camera.position); builds.update(camera.position); flora.update(camera, camera.position); grass.update(camera.position, v.pos); drift?.update(camera.position, S.season, calm);
+  S.night.clock(building ? 0 : dt, state.night, state.hour, state.flow, camera.position);
   life.update(dt, state.hour, v.pos, v.flying, S.q.life); titan.update(dt);
   // La saison choisie arrive en quelques secondes, en passant par les autres : on voit les feuilles tourner, puis tomber.
   if (S.season !== state.season) { const left = (state.season - S.season + 4) % 4; S.season = left <= dt * 0.45 ? state.season : (S.season + dt * 0.45) % 4; flora.season(S.season); flora.last.x = 1e9; }
@@ -165,17 +220,29 @@ let bannerOff = 0;
 function say(title, line, more = "", pvp = false) { const b = $("banner"); b.children[0].textContent = title; b.children[1].textContent = line; b.children[2].textContent = more; b.classList.toggle("pvp", pvp); b.classList.add("on"); clearTimeout(bannerOff); bannerOff = setTimeout(() => b.classList.remove("on"), 5200); }
 const range = z => z.levels[0] === z.levels[1] ? `Niveau ${z.levels[0]}` : `Niveaux ${z.levels[0]} à ${z.levels[1]}`;
 function area(x, y) { let best = null, low = 1e9; for (const a of S.world.subareas) { const d = Math.hypot(a.p[0] - x, a.p[1] - y); if (d < Math.min(a.r, 170) && d < low) { low = d; best = a; } } for (const p of S.world.places) if (Math.hypot(p.p[0] - x, p.p[1] - y) < p.r + 6) return p.name; return best?.name; }
+// Les lunes du danger, d'une à trois.
+function moons(n) { const s = document.createElement("span"); s.className = "moons"; s.dataset.n = n; s.setAttribute("role", "img"); s.setAttribute("aria-label", `Danger de la nuit : ${n} lune${n > 1 ? "s" : ""} sur 3`); for (let i = 0; i < 3; i++) { const m = document.createElement("i"); if (i >= n) m.className = "off"; s.append(m); } return s; }
 function hud(zone, now) {
-  const v = S.v, id = zone?.id || "sea";
+  const v = S.v, id = zone?.id || "sea", night = S.night, level = zone ? night.moonsOf(id) : 0, mood = zone && night.moodOf(id), quiet = S.flight || now < (S.hush || 0);
+  // Chaque veille s'annonce : on sait toujours quand les meutes sortent, et si l'on est à l'abri.
+  if (night.watch >= 0 && night.watch !== S.watch) {
+    const w = T.night.watches[night.watch];
+    if (S.watch !== undefined && !building && !quiet) say(w.name, w.line, night.watch < 1 || night.watch > 4 || !zone ? "" : mood ? `${mood.name}. ${mood.line}` : "Ici, tu es à l'abri.");
+    S.watch = night.watch;
+  }
   if (id !== S.zone) {
-    if ((S.zone !== undefined || !building) && !S.flight) { if (zone) say(zone.name, `${range(zone)} · ${RISK[zone.risk][0]}`, S.moods.get(zone.biome), zone.risk === "pvp"); }
+    if ((S.zone !== undefined || !building) && !quiet) { if (zone) say(zone.name, `${range(zone)} · ${RISK[zone.risk][0]}`, level && mood ? `${mood.name}, danger ${level} sur 3` : S.moods.get(zone.biome), zone.risk === "pvp"); }
     const was = S.world.zoneById.get(S.zone); if (was?.risk === "pvp" && zone?.risk !== "pvp") { v.consent.delete(was.id); S.cooldown = 120; }
     S.zone = id;
   }
   if ((S.tick = (S.tick || 0) + 1) % 8 === 0) {
-    const spot = zone && area(v.pos.x, v.pos.z); $("where-name").textContent = spot || zone?.name || "La mer";
-    const n = $("where-note"); n.textContent = "";
-    if (zone) { const r = document.createElement("span"); r.className = "risk"; r.style.background = RISK[zone.risk][1]; r.textContent = RISK[zone.risk][0]; if (spot && spot !== zone.name) n.append(zone.name, document.createElement("br")); n.append(`${range(zone)} `, r); }
+    const spot = zone && area(v.pos.x, v.pos.z), key = `${spot}|${id}|${night.watch}|${level}|${mood?.id}`;
+    if (key !== S.note) {
+      S.note = key; $("where-name").textContent = spot || zone?.name || "La mer";
+      const n = $("where-note"); n.textContent = "";
+      if (zone) { const r = document.createElement("span"); r.className = "risk"; r.style.background = RISK[zone.risk][1]; r.textContent = RISK[zone.risk][0]; if (spot && spot !== zone.name) n.append(zone.name, document.createElement("br")); n.append(`${range(zone)} `, r); }
+      if (zone && night.watch > 0) { n.append(document.createElement("br"), T.night.watches[night.watch].name); if (level) n.append(" ", moons(level)); else if (!mood) n.append(", à l'abri"); else if (night.watch === 1) n.append(`, ${mood.name.toLowerCase()} à venir`); }
+    }
     S.map.small(v.pos.x, v.pos.z, v.yaw);
     $("pad-fly").textContent = v.flying ? "Marcher" : "Voler";
   }
@@ -192,8 +259,10 @@ function act() {
   for (const d of S.world.doors) if (Math.hypot(d.p[0] - v.pos.x, d.p[1] - v.pos.z) < 8) return { text: d.name, label: "Voir le donjon", go() { open("dungeons", S.world.dungeons.findIndex(q => q.id === d.id && (!q.face || q.face === S.world.faces.sluice_square))); } };
   for (const f of S.builds.active || []) if (near(f.p, 2.6)) { const item = T.items.records.find(i => i.id === f.item); return { text: `${{ cache: "Coffret de mue", relic: "Écho d'objet", marvel: "Merveille" }[f.tier]} : ${item?.name || f.item}`, label: "Prendre", go() { S.builds.take(f); S.taken++; say(item?.name || "Trouvaille", { cache: "Coffret de mue", relic: "Écho d'objet", marvel: "Merveille" }[f.tier], "Dans le jeu, le serveur décide seul de ce qui est caché ici."); } }; }
   for (const r of S.world.ruins) if (near(r.inscription, 3)) return { text: `Stèle : ${r.name}` };
+  if (S.night.hunters) return { text: "Une meute t'a senti. Éloigne-toi de son chemin : elle renonce vite." };
   if (S.v.notice === "water") return { text: "Trop profond pour marcher. La touche F permet de survoler." };
   if (S.v.notice === "steep") return { text: "Trop raide ici. Il faut trouver un autre passage." };
+  if (vigil && !v.flying && !S.night.close(v.pos.x, v.pos.z, 170).length) return S.night.watch === 1 ? null : { text: dark() ? "Aucune meute près d'ici." : "Les meutes dorment jusqu'à 21 h.", label: "Approcher une meute", go: () => stalk() };
   return null;
 }
 function prompt() { const a = act(), box = $("prompt"); S.action = a; box.hidden = !a || !!sheet; if (!a) return; if ($("prompt-text").textContent !== a.text) $("prompt-text").textContent = a.text; $("prompt-go").hidden = !a.label; if (a.label) $("prompt-go").textContent = touch ? a.label : `${a.label} (E)`; }
@@ -202,7 +271,9 @@ function tag() {
   const c = S.life.closest, t = $("tag"); if (!c || sheet || $("banner").classList.contains("on")) { t.hidden = true; return; }
   spot.set(c.b.x, c.top, c.b.y).project(camera);
   if (spot.z > 1 || Math.abs(spot.x) > 0.95 || Math.abs(spot.y) > 0.9) { t.hidden = true; return; }
-  const coat = c.s.strains[c.b.strain]; t.textContent = `${c.s.name}${coat ? `, robe ${coat[0]}` : ""}, niv. ${c.level}`; t.className = c.foe ? "tag foe" : "tag"; t.hidden = false;
+  const coat = c.s.strains[c.b.strain], text = `${c.s.name}${coat ? `, robe ${coat[0]}` : ""}, niv. ${c.level}`, key = `${text}|${c.moons || 0}`;
+  if (t.dataset.key !== key) { t.dataset.key = key; t.textContent = text; if (c.moons) t.append(" ", moons(c.moons)); }
+  t.className = c.foe ? "tag foe" : "tag"; t.hidden = false;
   t.style.transform = `translate(${Math.max(110, Math.min(innerWidth - 110, Math.round((spot.x + 1) / 2 * innerWidth)))}px, ${Math.max(112, Math.round((1 - spot.y) / 2 * innerHeight))}px) translate(-50%, -100%)`;
 }
 function ask(z) {
@@ -217,6 +288,7 @@ function open(name, arg) {
   close(); sheet = name; $(name).hidden = false; S.v.keys.clear(); S.v.locked = $(name).classList.contains("full");
   if (name === "map") { S.map.me = { x: S.v.pos.x, y: S.v.pos.z, yaw: S.v.yaw }; $("map-card").hidden = true; S.map.open(S.v.pos.x, S.v.pos.z); }
   if (name === "dungeons") dungeon(arg ?? 1);
+  if (name === "weather") sync();
   if (name === "help") $("stats").textContent = `${Math.round(clock.fps)} images par seconde ici, ${(renderer.info.render.triangles / 1000).toFixed(0)} 000 triangles, ${renderer.info.render.calls} appels. Mesure de cet aperçu sur cet appareil, pas du jeu.`;
   $(name).querySelector("[data-close]").focus({ preventScroll: true });
 }
@@ -262,13 +334,19 @@ function proofs() {
   $("face").replaceChildren(...Object.values(faces).map((f, i) => new Option(f[0].toUpperCase() + f.slice(1), i))); $("face").value = state.face;
 }
 const clockText = h => `${String(Math.floor(h) % 24).padStart(2, "0")} h ${String(Math.floor(h % 1 * 60)).padStart(2, "0")}`;
-function sync() { $("hour").value = state.hour; $("hour-out").textContent = clockText(state.hour); $("tide").value = state.tide; $("tide-out").textContent = state.tide < -1.6 ? "basse" : state.tide > 0.4 ? "haute" : "mi-marée"; $("flow").checked = state.flow; $("cloud").value = state.cloud; $("tour").checked = state.tour; for (const b of $("seasons").children) b.setAttribute("aria-pressed", String(+b.dataset.s === Math.round(state.season) % 4)); }
+function sync() { $("hour").value = state.hour; $("hour-out").textContent = clockText(state.hour); $("tide").value = state.tide; $("tide-out").textContent = state.tide < -1.6 ? "basse" : state.tide > 0.4 ? "haute" : "mi-marée"; $("flow").checked = state.flow; $("cloud").value = state.cloud; $("tour").checked = state.tour; for (const b of $("seasons").children) b.setAttribute("aria-pressed", String(+b.dataset.s === Math.round(state.season) % 4));
+  if (!S?.night) return;
+  const zone = wilds(), mood = S.night.moodOf(zone); $("tonight").textContent = mood ? `${dark() ? "Cette nuit" : "Ce soir"}, ${S.world.zoneById.get(zone).name} : ${mood.name.toLowerCase()}. ${mood.line}` : "";
+  for (const b of $("nights").children) b.setAttribute("aria-pressed", String(b.dataset.id === mood?.id));
+}
+T.night.moods.forEach((m, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.id = m.id; b.textContent = m.name; b.onclick = () => until(i); $("nights").append(b); });
+$("stalk").onclick = () => { close(); stalk(); };
 T.flora.seasons.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.s = i; b.textContent = s[0].toUpperCase() + s.slice(1); b.onclick = () => { state.season = i; sync(); }; $("seasons").append(b); });
 $("hour").oninput = e => { state.hour = +e.target.value % 24; sync(); }; $("tide").oninput = e => { state.tide = +e.target.value; shared.tide.value = state.tide; sync(); }; $("cloud").oninput = e => { state.cloud = +e.target.value; };
 $("flow").onchange = e => { state.flow = e.target.checked; }; $("tour").onchange = e => { state.tour = e.target.checked; };
-setInterval(() => { if (sheet === "weather" && state.flow) sync(); }, 500);
-for (const [k, label] of [["place", "Lieux"], ["arch", "Portails"], ["dungeon", "Donjons"], ["ruin", "Ruines"], ["gate", "Seuils"], ["camp", "Monstres"], ["herd", "Troupeaux"], ["plot", "Terrains"]]) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", String(["place", "arch", "dungeon", "ruin", "gate"].includes(k))); b.onclick = () => { const s = S.map.show, on = !s.has(k); on ? s.add(k) : s.delete(k); b.setAttribute("aria-pressed", String(on)); S.map.draw(); }; $("map-filters").append(b); }
-$("map-card").querySelector("button").onclick = () => { const m = S.map.pick; if (!m) return; const [x, y, yaw] = m.go; close(); const z = S.zoneAt(x, y); if (z?.risk === "pvp") S.v.consent.add(z.id); travel(x, y, yaw ?? Math.atan2(m.y - y, m.x - x)); };
+setInterval(() => { if (sheet === "weather") sync(); }, 500);
+for (const [k, label] of [["place", "Lieux"], ["arch", "Portails"], ["dungeon", "Donjons"], ["ruin", "Ruines"], ["gate", "Seuils"], ["camp", "Monstres"], ["pack", "Meutes de nuit"], ["herd", "Troupeaux"], ["plot", "Terrains"]]) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", String(["place", "arch", "dungeon", "ruin", "gate"].includes(k) || (vigil && k === "pack"))); b.onclick = () => { const s = S.map.show, on = !s.has(k); on ? s.add(k) : s.delete(k); b.setAttribute("aria-pressed", String(on)); S.map.draw(); }; $("map-filters").append(b); }
+$("map-card").querySelector("button").onclick = () => { const m = S.map.pick; if (!m) return; if (m.type === "pack") { close(); return stalk(m.pack); } const [x, y, yaw] = m.go; close(); const z = S.zoneAt(x, y); if (z?.risk === "pvp") S.v.consent.add(z.id); travel(x, y, yaw ?? Math.atan2(m.y - y, m.x - x)); };
 Object.keys(PROFILES).forEach(k => $("quality").append(new Option(k[0].toUpperCase() + k.slice(1), k))); $("quality").value = state.quality;
 $("quality").onchange = e => { state.quality = e.target.value; keep(); close(); run(); };
 $("dungeon-pick").onchange = e => dungeon(+e.target.value); $("dungeon-new").onclick = () => dungeon(rule, 1 + Math.floor(Math.random() * 1e9));

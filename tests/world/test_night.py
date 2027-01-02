@@ -12,6 +12,8 @@ import json
 import math
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -169,6 +171,16 @@ class DeliveredTest(unittest.TestCase):
         near = Near([beast[1:3] for camp in self.world["camps"] for beast in camp["beasts"]])
         for p, (x, y, *_) in self.steps(2):
             self.assertGreater(near.distance(x, y), LAW["camp_gap_m"], (p["id"], round(x), round(y)))
+
+
+class PreviewTest(unittest.TestCase):
+    def test_what_the_page_computes_alone(self):
+        """L'heure, le flair, les yeux et le point de vue de l'aperçu : des calculs sans image, essayés dans node."""
+        if not shutil.which("node"):
+            self.assertFalse(os.environ.get("CI"), "node doit être là sur les machines de contrôle")
+            self.skipTest("node absent")
+        done = subprocess.run(["node", str(build.ROOT / "tests/world/watch.mjs")], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
 
 class RefusalTest(unittest.TestCase):

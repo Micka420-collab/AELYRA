@@ -126,7 +126,7 @@ python -m tools.world.build native /tmp/world-san --sanitize --bounds /tmp/api_b
 python -m tools.world.draw_order                         # un seul tirage au sort par instruction
 python -m tools.world.headers                            # chaque fichier C++ inclut les en-têtes dont il se sert
 /tmp/aelyra-world /tmp/tables.json --tables              # lit et contrôle toutes les tables sans rien construire
-python -m tools.world.build preview DOSSIER --three three-0.180.0.tgz
+python -m tools.world.build preview DOSSIER --three three-0.180.0.tgz          # ajouter --night pour l'ouvrir à la tombée de la nuit
 ```
 
 ## Limites connues
