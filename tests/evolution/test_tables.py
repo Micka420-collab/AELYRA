@@ -155,6 +155,36 @@ class TablesTest(unittest.TestCase):
             (lambda d: d["outfits"]["prints"].pop(0), "motifs : un par issue"),
             (lambda d: d["outfits"]["rules"]["button"].update(quest="q_rien"), "bouton : quête inconnue"))
 
+    def test_nothing_passes_through_anything(self):
+        rule = lambda d: d["outfits"]["rules"]["contact"]
+        self.each(
+            (lambda d: rule(d).update(crossed_max_mm=3), "ce qui traverse d'un millimètre"),
+            (lambda d: rule(d)["gap_mm"].update(cloth=0), "ce qui traverse d'un millimètre"),
+            (lambda d: rule(d)["body"].reverse(), "repères du corps, de haut en bas"),
+            (lambda d: rule(d)["body"][0].update(cm=190), "repères du corps, de haut en bas"),
+            (lambda d: rule(d)["moves"].pop(7), "contact : gestes à essayer"),
+            (lambda d: rule(d)["moves"].append(rule(d)["moves"][0]), "contact : gestes à essayer"),
+            (lambda d: rule(d)["touches"].remove("monture"), "ce que touche une étoffe"),
+            (lambda d: rule(d)["over"].reverse(), "ce que touche une étoffe"),
+            (lambda d: piece(d, "name_tag").update(contact=piece(d, "half_cape")["contact"]), "name_tag : une étoffe flotte, une pièce rigide non"),
+            (lambda d: piece(d, "half_cape").update(contact=piece(d, "molt_plate")["contact"]), "half_cape : une étoffe flotte, une pièce rigide non"),
+            (lambda d: piece(d, "shoulder_lantern")["contact"].update(swing_deg=45), "shoulder_lantern : balance trop loin"),
+            (lambda d: piece(d, "shoulder_lantern")["contact"].update(swing_deg=0), "shoulder_lantern : balance trop loin"),
+            (lambda d: piece(d, "watch_cape")["size_cm"].update(height=95), "watch_cape : sa longueur mène à 58 cm du sol, pas au repère « mollet »"),
+            (lambda d: piece(d, "watch_cape")["size_cm"].update(height=145), "watch_cape : traîne par terre"),
+            (lambda d: piece(d, "half_cape")["size_cm"].update(height=55), "half_cape : sa longueur mène à 93 cm du sol, pas au repère « ceinture »"),
+            (lambda d: piece(d, "half_cape")["contact"].update(to="sol"), "half_cape : sa longueur mène à"),
+            (lambda d: piece(d, "long_scarf")["contact"].update(cape="over"), "long_scarf : flotte par-dessus la cape"),
+            (lambda d: piece(d, "long_scarf")["contact"].update(cape="replaces"), "long_scarf : prend la place de la cape sans couvrir"),
+            (lambda d: plate(d, 0).update(fits="Rien — du tout."), "plate_orea.fits"),
+            (lambda d: piece(d, "sail_coat")["contact"].update(legs="L'ourlet."), "sail_coat.contact.legs"))
+        self.each(
+            (lambda d: piece(d, "sail_coat")["contact"].pop("legs"), "sail_coat : champs inconnus [], manquants ['legs']"),
+            (lambda d: piece(d, "molt_plate")["contact"].update(swing_deg=10), "molt_plate : champs inconnus ['swing_deg']"),
+            (lambda d: piece(d, "molt_plate")["contact"].update(moves="floats"), "molt_plate : champs inconnus ['text']"),
+            (lambda d: piece(d, "molt_plate").pop("contact"), "molt_plate : champs inconnus [], manquants ['contact']"),
+            (lambda d: plate(d, 0).pop("fits"), "plate_orea : champs inconnus [], manquants ['fits']"))
+
     def test_outfits(self):
         look = lambda d, name, i=0: outfit(d, name)["looks"][i]
         self.each(

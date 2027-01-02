@@ -93,6 +93,7 @@ Huit encoches à remplir. Attends les autres : elles viennent à pied.
 - Une encoche pleine par plaque entière : à trois mètres, on peut les compter.
 - Le bord du poignet est lisse, la main tourne sans frotter.
 - Elle tient par une lanière de sac, celle que tout Oréa garde derrière la porte.
+- **Avec la tenue de l’école** : La manche droite s’arrête au-dessus du coude, ou passe dessous, serrée. Les grandes manches du Tisse-Écho sont lacées haut de ce côté.
 - **Modèle** : 22 × 11 × 3 cm, 700 triangles, os, cuir, `#d8b36a` et `#f3e2b8`. Surface visible en cm² : face 110, côté 190, dos 110.
 - **Écarté** : Le niveau gravé en chiffres : un nombre se lit, il ne se reconnaît pas.
 - **Digueval** : Une seule encoche de pleine ? Moi, j’ai commencé avec zéro. … Enfin non. Avec deux bottes gauches.
@@ -107,6 +108,7 @@ Deux jambières. L’une marche avec toi, l’autre marche avec elle.
 - Elles vont toujours par deux, jamais l’une sans l’autre.
 - Le genou reste libre : la plaque s’arrête un doigt en dessous.
 - Le dessin est celui d’une porte à deux poignées.
+- **Avec la tenue de l’école** : Elles remplacent les protections d’école aux tibias. Un manteau long s’ouvre devant, du genou à l’ourlet.
 - **Modèle** : 30 × 11 × 4 cm, 1 000 triangles, os, corde, `#8fa06a` et `#f0c4b4`. Surface visible en cm² : face 420, côté 300, dos 120.
 - **Écarté** : Une seule jambière, pour l’asymétrie : à Aumelin, rien ne va tout seul.
 - **Soucoupin** : Joins les pieds, pour voir. … Voilà ! Le dessin est entier. Tasselise, viens ! C’est nous, sur ses jambes !
@@ -121,6 +123,7 @@ Cinq marches. La dernière est de trop : nous descendrons quand même.
 - Les lames glissent l’une sur l’autre quand le genou se lève.
 - Les bords sont droits, à la règle : aucune autre plaque ne l’est.
 - La cinquième ne protège rien. On la garde.
+- **Avec la tenue de l’école** : Les lames s’arrêtent avant le pli de l’aine : la cuisse monte à l’horizontale sans rien toucher. Le fourreau passe par-dessus, à un doigt.
 - **Modèle** : 31 × 17 × 5 cm, 900 triangles, os, cuivre, `#5f7f9c` et `#e9e2cf`. Surface visible en cm² : face 240, côté 420, dos 120.
 - **Écarté** : La jupe d’armure complète : elle cachait la ceinture, donc l’ancienneté.
 - **Horodatin** : Cinq marches, et la cinquième ne mène nulle part. C’est la plus belle. Vous avez deux minutes ? Moi non plus.
@@ -135,6 +138,7 @@ Noire, mate, tiède. Elle attend de refroidir, à son tour, sans doubler personn
 - C’est la plus légère : le bras qui frappe ne doit rien sentir.
 - Elle boit la lumière. À côté, l’ambre paraît plus clair.
 - Un numéro de file, rayé, sous le bord.
+- **Avec la tenue de l’école** : La cape s’attache dessous. Bras levé à la verticale, le bord de la plaque reste à deux doigts du cou.
 - **Modèle** : 17 × 19 × 7 cm, 600 triangles, os, cendre, `#2e2b2a` et `#b9ada3`. Surface visible en cm² : face 210, côté 260, dos 210.
 - **Écarté** : La braise qui rougeoie : la lumière est réservée au fil des exploits.
 - **Attentine** : Elle est encore tiède. Vous l’avez eue quand ? … Je ne dis pas que j’étais avant vous. Je pose la question.
@@ -149,6 +153,7 @@ L’épaule lourde, toute en contreforts. Elle sert à tenir. Elle ne dit pas qu
 - Une épaule légère, une épaule lourde : on reconnaît la démarche de Vesperine.
 - Jamais plus haute que l’oreille : le visage reste libre de trois quarts.
 - Un des arcs est fendu, et il tient.
+- **Avec la tenue de l’école** : Les trois arcs s’emboîtent quand le bras monte. Le demi-manteau du Bretteur sort de dessous le dernier.
 - **Modèle** : 27 × 24 × 12 cm, 1 400 triangles, os, fer, `#6d6480` et `#c9b27a`. Surface visible en cm² : face 380, côté 460, dos 400.
 - **Écarté** : Deux épaulières pareilles : on perdait la boiterie, et c’est elle que l’on reconnaît.
 - **Tiendebout** : C’est lourd, hein. On ne s’y fait pas. On s’arrange pour que ça ne se voie pas. … Ça se voit. Tant mieux.
@@ -163,6 +168,7 @@ Des toits couchés sur ton flanc. Derrière chacune de leurs fenêtres, on dort.
 - Seule plaque dont les cernes sont debout : la cité, elle, est tombée sur le côté.
 - Les toits dépassent dans le dos, à hauteur de coude, et ne touchent jamais le bras.
 - Une cheminée pointe vers le bas. L’hiver, elle fume quand même un peu.
+- **Avec la tenue de l’école** : L’étoffe du dos est épinglée sous les toits. Coude au corps, il reste un doigt d’air entre eux et le bras.
 - **Modèle** : 29 × 16 × 9 cm, 1 300 triangles, os, bois, `#c7b9a0` et `#7d6a58`. Surface visible en cm² : face 90, côté 380, dos 240.
 - **Écarté** : La crête au milieu du dos : la hache, le bâton et l’arc y sont déjà.
 - **Dorméline** : Ne vous appuyez pas de ce côté, quelqu’un dort. … Je plaisante. … Appuyez-vous doucement, alors.
@@ -177,6 +183,7 @@ Un col à deux battants, entrouvert. Quelqu’un tient la porte derrière toi.
 - Des gonds, huilés. Ils ne servent pas, et ils ne grincent pas.
 - De face, on ne voit que deux bords clairs, de chaque côté du cou.
 - Le battant droit est un peu plus usé : c’est celui que l’on pousse.
+- **Avec la tenue de l’école** : La capuche tombée se range entre les deux battants. Relevée, elle sort devant eux.
 - **Modèle** : 23 × 36 × 9 cm, 1 200 triangles, os, cuivre, `#33475c` et `#dfe6e2`. Surface visible en cm² : face 160, côté 220, dos 620.
 - **Écarté** : Le grand col fermé, comme un trône : il cachait le visage dès que l’on tournait la tête.
 - **La Dernière Veilleuse** : Entrouverte. C’est bien. Fermée, on n’entre pas. Grande ouverte, il y a un courant d’air. J’ai huit cents ans de pratique.
@@ -191,6 +198,7 @@ Douze lames droites. La treizième penche, comme on penche la tête vers une sœ
 - On peut les compter, et tout le monde le fait.
 - La treizième, devant, penche à gauche, du côté du cœur.
 - Elle suit la coiffure : les cheveux passent entre les lames.
+- **Avec la tenue de l’école** : La capuche est fendue au sommet : les treize lames passent par la fente, comme les cheveux.
 - **Modèle** : 12 × 9 × 30 cm, 1 300 triangles, os, coquille, `#4f7d86` et `#e6dfe6`. Surface visible en cm² : face 150, côté 330, dos 240.
 - **Écarté** : La couronne : personne ne règne, à Oréa. On fait la queue.
 - **Marésonée** : Treize, et il y en a une qui penche. … Ma mère me recoiffait la même mèche, tous les matins. Laisse-la comme ça.
@@ -205,17 +213,18 @@ Aucun Titan ne l’a laissée tomber. Elle n’a pas d’encoche. Elle vient de 
 - Il n’y en a pas deux pareilles au monde : le dessin du pouce est tiré une fois, pour toi.
 - De loin, une tache claire au milieu du buste. De près, une empreinte.
 - Elle suit la respiration, et rien d’autre ne bouge.
+- **Avec la tenue de l’école** : Cousue sur l’étoffe de la poitrine. Le cordon, les sangles et l’écharpe passent à droite.
 - **Modèle** : 16 × 14 × 2 cm, 300 triangles, mue, `#efe6d2` et `#d8c9a6`. Surface visible en cm² : face 190, côté 60, dos 0.
 - **Écarté** : Une neuvième encoche sur l’avant-bras : les huit autres viennent des Titans, celle-là ne se compte pas avec.
 - **Ricochel** : Tu perds ta peau ? Moi, c’est les dents. Il y en a deux que la mer n’a pas rendues.
 
-### Sous les plaques, le linge
+### Sous les plaques, la tenue de ton école
 
-Ce que l’on porte sans tenue change aussi, trois fois.
+La coupe et la couleur de chaque école restent les mêmes : on reconnaît un Brise-Strate à trente mètres. Ce sont l’usure, les reprises et la broderie qui changent, trois fois.
 
-- **Linge neuf**, dès le niveau 1. Tout est droit, propre, un peu raide. Il reste un pli au milieu du dos. Toile écrue, coutures droites, ourlets nets, un pli de repassage dans le dos. Les coudes sont encore clairs. (tête : cheveux attachés d’une ficelle, torse : toile unie, bras : manches entières, jambes : toile, sans genouillère, cape : aucune, arme : manche neuf, sans une marque.)
-- **Linge porté**, dès le niveau 10. Les coudes ont pris ta forme. Quelqu’un a repris un ourlet, sans rien dire. Teinte passée aux épaules, coudes doublés de cuir, un ourlet repris d’un autre fil. La toile suit le corps. (tête : mèches libres, une attache de corde, torse : toile et cuir, bras : coudes doublés, jambes : genoux renforcés, cape : courte, unie, arme : manche regarni de corde.)
-- **Linge raconté**, dès le niveau 18. Chaque reprise a son histoire. On commence toujours par la mauvaise. Des pièces d’autres vêtements aux endroits usés, et une doublure brodée qui se voit quand on marche. (tête : tresse nouée de fils dépareillés, torse : quatre étoffes différentes, bras : revers brodés, jambes : cuir patiné, cape : longue, doublée, arme : garde polie par la main.)
+- **Tenue neuve**, dès le niveau 1. Tout est droit, propre, un peu raide. Il reste un pli au milieu du dos. La coupe de ton école, sortie du pli : couleur franche, coutures droites, ourlets nets, une marque de repassage dans le dos. Les coudes sont encore clairs. (tête : cheveux attachés d’une ficelle, torse : l’étoffe de l’école, unie, bras : manches entières, jambes : toile, sans genouillère, cape : la découpe de l’école, sans une reprise, arme : manche neuf, sans une marque.)
+- **Tenue portée**, dès le niveau 10. Les coudes ont pris ta forme. Quelqu’un a repris un ourlet, sans rien dire. La même, passée aux épaules, avec les coudes doublés de cuir et un ourlet repris d’un autre fil. L’étoffe suit le corps. (tête : mèches libres, une attache de corde, torse : étoffe et cuir, bras : coudes doublés, jambes : genoux renforcés, cape : une ligne de sel dans l’ourlet, et les premières reprises, arme : manche regarni de corde.)
+- **Tenue racontée**, dès le niveau 18. Chaque reprise a son histoire. On commence toujours par la mauvaise. La même encore, avec des pièces d’autres vêtements aux endroits usés, et une doublure brodée qui se voit quand on marche. (tête : tresse nouée de fils dépareillés, torse : quatre étoffes différentes, bras : revers brodés, jambes : cuir patiné, cape : doublée, et brodée à l’intérieur, arme : garde polie par la main.)
 
 ## Le fil des exploits
 
@@ -366,6 +375,21 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 
 **Le bouton de trop.** Un petit bouton, cousu là où il ne ferme rien. Personne ne sait qui l’a posé. Après « L’habit de l’an un » : Tardemain en taille toujours un de trop, au cas où il manquerait quelqu’un. Il change de matière selon l’année où la tenue a été gagnée : bois, coquille, cuivre.
 
+### Rien ne traverse rien
+
+Rien ne traverse rien : ni le corps, ni l’arme, ni une autre pièce, ni le décor. Sur une image arrêtée, un millimètre de trop est un défaut, pas un détail.
+
+- Une seule étoffe flotte à la fois. Celle d’une tenue prend la place de la cape de l’école, et garde la couleur de l’école en doublure.
+- Sous une pièce rigide, l’étoffe est épinglée : elle ne flotte qu’au-delà du bord de la pièce.
+- Une plaque prend la place de la protection d’école qui est au même endroit. Jamais l’une sur l’autre.
+- Le cordon va de l’épaule droite à la hanche gauche, et laisse le cœur libre. Son bout, à gauche de la boucle, est la cordelette aux nœuds.
+- Du plus près du corps au plus loin : corps, tenue de l’école, cape, plaques, pièces de la tenue, cordon, arme.
+- Une étoffe touche corps, arme, sol, murs, meubles, monture : elle glisse dessus, à 6 mm. Une pièce rigide garde 4 mm.
+- Un ourlet reste à 15 cm du sol au moins. Ce qui pend balance de 30 degrés au plus.
+- À essayer image par image : debout sans bouger, marche, course, course à pleine vitesse, saut, posture basse, sur un banc, en selle, nage, échelle, esquive, coup le plus ample de chaque école, chute. Les cinq héros, aux deux bouts de chaque réglage de la page « Corps » de la création du personnage.
+
+Hauteurs sur le squelette commun, 180 cm debout. Cou, hanche, genou et cheville sont des os, les autres repères sont placés entre eux : cou 153, épaule 148, cœur 132, ceinture 104, hanche 94, mi-cuisse 72, genou 50, mollet 30, cheville 8. Statut : à mesurer dans Unreal.
+
 ### Les pièces
 
 **Pan de voile** `sail_coat`. Un manteau sans manches : les bras, la ceinture et l’arme restent libres.
@@ -374,7 +398,11 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Il est coupé dans le biais d’une voile : ses coutures tournent autour du corps au lieu de descendre.
 - Douze boutonnières et treize boutons, le treizième cousu à l’intérieur.
 - Une ligne de sel dans l’ourlet, plus haute d’un côté.
-- **Modèle** : 105 × 52 × 10 cm, 2 500 triangles au plus, toile, bois, porté
+- **Contact** : étoffe qui flotte, de l’épaule au genou, l’ourlet à 48 cm du sol. Prend la place de la cape de l’école.
+- **Jambes** : Ouvert devant, fendu derrière de l’ourlet à la ceinture : chaque jambe a son pan.
+- **Banc et selle** : Les deux pans tombent de chaque côté du siège ou de la selle.
+- **Bras et arme** : L’arme du dos se porte par-dessus : entre les omoplates, l’étoffe ne flotte pas.
+- **Modèle** : 100 × 52 × 10 cm, 2 500 triangles au plus, toile, bois, porté
 - **D’après** : La voile de la première fête, au-dessus du Quai des Marées.
 - **Écarté** : Le long manteau noir à col haut : on l’a vu partout, et le col cachait le visage de trois quarts.
 
@@ -384,7 +412,11 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Elle est trop grande d’une personne : le côté droit glisse de dix centimètres sous l’épaule.
 - Quatre bandes de vingt centimètres, de l’ourlet jusqu’au milieu du dos, unies ou imprimées.
 - Une fente à hauteur de coude, pour passer la main à qui marche à côté.
-- **Modèle** : 95 × 70 × 12 cm, 2 200 triangles au plus, laine, porté
+- **Contact** : étoffe qui flotte, du cou au mollet, l’ourlet à 33 cm du sol. Prend la place de la cape de l’école.
+- **Jambes** : Elle reste derrière les hanches. La jambe qui recule la pousse, et l’ourlet lesté retombe derrière le mollet.
+- **Banc et selle** : Elle passe du côté gauche, et se pose à plat sur le banc ou sur la croupe.
+- **Bras et arme** : L’arme du dos se porte par-dessus. La main sort par la fente, jamais à travers l’étoffe.
+- **Modèle** : 120 × 70 × 12 cm, 2 200 triangles au plus, laine, porté
 - **D’après** : Le manteau trop grand de Seuillan, qui était celui de son binôme.
 - **Écarté** : La cape courte à capuche : la capuche cachait le visage, et la cape ressemblait à toutes les autres.
 
@@ -394,7 +426,11 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Elle ne tient que par un nœud de quai : ni agrafe, ni bijou.
 - Une bande de dix-huit centimètres, unie, ou imprimée de ce que le serveur a décidé.
 - Un ourlet coupé net, jamais effiloché.
-- **Modèle** : 48 × 38 × 8 cm, 1 400 triangles au plus, toile, corde, porté
+- **Contact** : étoffe qui flotte, de l’épaule à la ceinture, l’ourlet à 108 cm du sol. Prend la place de la cape de l’école.
+- **Jambes** : Elle s’arrête au-dessus de la ceinture : elle ne rencontre jamais une jambe, et laisse voir la cordelette.
+- **Banc et selle** : Sur un banc comme en selle, rien ne change.
+- **Bras et arme** : Le bras gauche la soulève par en dessous. Elle glisse vers le dos, elle ne se coince pas sous l’aisselle.
+- **Modèle** : 40 × 38 × 8 cm, 1 400 triangles au plus, toile, corde, porté
 - **D’après** : Les draps pendus aux balcons du quai, les soirs où la ville décide.
 - **Écarté** : La cape ronde de cérémonie : elle passait devant l’arme à chaque coup.
 
@@ -404,7 +440,11 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Elle est deux fois trop longue : on l’a tricotée pour deux cous.
 - Une maille ratée à mi-longueur, toujours au même endroit.
 - Un seul tour de cou, puis les deux pans pendent sans se croiser.
-- **Modèle** : 90 × 16 × 6 cm, 1 600 triangles au plus, laine, porté
+- **Contact** : étoffe qui flotte, du cou à mi-cuisse, l’ourlet à 68 cm du sol. Cousue à la cape de l’école, qui reste.
+- **Jambes** : Le pan de devant tombe à droite et se glisse sous la ceinture : il ne descend pas sur les cuisses.
+- **Banc et selle** : Le pan du dos est cousu à la cape en trois points : il la suit partout, il ne flotte pas à part.
+- **Bras et arme** : L’arme du dos se porte par-dessus le pan et la cape.
+- **Modèle** : 85 × 16 × 6 cm, 1 600 triangles au plus, laine, porté
 - **D’après** : L’écharpe que Vadrille et le personnage ont partagée tout un hiver.
 - **Écarté** : Le foulard remonté sur le nez : il cachait le visage.
 
@@ -414,6 +454,7 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - La flamme penche vers l’arrière, comme quand on marche, même à l’arrêt.
 - L’anse est usée par une main, alors que plus personne ne la tient.
 - Le verre est plus court que la cage : on voit la flamme en entier.
+- **Contact** : balance de 15 degrés au plus. Elle balance d’avant en arrière, jamais vers la joue. À la nage et en esquive, l’anse se bloque.
 - **Modèle** : 18 × 10 × 12 cm, 1 200 triangles au plus, cuivre, verre, porté, éclaire
 - **D’après** : Les lanternes à nom du Quai des Marées.
 - **Écarté** : La sphère de lumière qui flotte : rien ne vole sans raison, à Oréa.
@@ -424,6 +465,7 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Des cernes de croissance, comme sur une coquille : on peut compter les années.
 - Le bord est cassé, jamais taillé en pointe.
 - Une seule sangle de cuir, recousue.
+- **Contact** : ne bouge pas seule. Elle suit l’épaule. Bras levé, son bord cassé reste à deux doigts du cou.
 - **Modèle** : 17 × 19 × 7 cm, 900 triangles au plus, os, cuir, abîmé
 - **D’après** : Les plaques que les Titans laissent sur la Grève des Mues.
 - **Écarté** : L’épaulière à pointes : une silhouette de méchant, et une épaule trop large.
@@ -434,6 +476,7 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Treize tuiles posées comme sur un toit, la plus petite près du cou.
 - Une fenêtre à deux carreaux, allumée, que seule voit la personne qui suit.
 - Des crochets de cuivre devenus verts : l’eau est passée par là.
+- **Contact** : ne bouge pas seule. Les tuiles glissent l’une sur l’autre quand l’épaule monte. La capuche tombée se range dessous.
 - **Modèle** : 24 × 50 × 9 cm, 1 500 triangles au plus, coquille, cuivre, porté, éclaire
 - **D’après** : Les toits de Halmyre, sortis de l’eau.
 - **Écarté** : La cuirasse entière en nacre : elle brillait plus que les effets de combat.
@@ -444,6 +487,7 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Un seul signe, jamais un mot à lire.
 - Un trou percé à la main, un peu trop près du bord.
 - Une ficelle de paquet, nouée deux fois.
+- **Contact** : balance de 10 degrés au plus. Elle bascule à peine, puis se repose à plat sur l’étoffe. Le cordon passe dessous.
 - **Modèle** : 5 × 3,5 × 1 cm, 150 triangles au plus, cuivre, corde, porté
 - **D’après** : La plaque de porte que Cavalettre apporte avec une adresse.
 - **Écarté** : La médaille à ruban : ici, personne n’est décoré.
@@ -454,6 +498,7 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Il se ferme par un nœud que l’on défait d’une main.
 - Une bougie et le bout d’une chaussette dépassent.
 - Il est plus usé au dos qu’au rabat : il a attendu longtemps contre une porte.
+- **Contact** : balance de 12 degrés au plus. Il rebondit contre la hanche, vers l’arrière. En selle, il passe derrière la cuisse.
 - **Modèle** : 24 × 20 × 11 cm, 1 200 triangles au plus, toile, corde, abîmé
 - **D’après** : Le sac que l’on garde derrière la porte, à Oréa.
 - **Écarté** : La besace à fioles : c’est l’alchimiste de n’importe quel jeu.
@@ -464,6 +509,7 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Il est fait d’un bout de cheminée : sa courbe est celle du tuyau.
 - Une fente laisse voir une braise presque éteinte.
 - La cendre s’est prise dans la fonte, en vagues.
+- **Contact** : ne bouge pas seule. Il s’arrête à deux doigts du poignet et du coude : le bras se plie en entier.
 - **Modèle** : 20 × 11 × 3 cm, 900 triangles au plus, fer, cendre, porté, éclaire
 - **D’après** : Les cheminées de Cindre.
 - **Écarté** : Le gantelet entier : la main doit se voir, c’est elle qui raconte le coup.
@@ -474,6 +520,7 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Il s’arrête à la largeur des hanches : de face, on ne le voit pas.
 - Son bouchon de cuivre vient d’un autre étui.
 - Le cuir est clair au milieu, là où la main le cherche.
+- **Contact** : ne bouge pas seule. Il plaque la cape à la taille : l’étoffe passe dessous et retombe de chaque côté. En selle, il reste au-dessus du dossier.
 - **Modèle** : 9 × 38 × 9 cm, 800 triangles au plus, cuir, cuivre, porté
 - **D’après** : Les étuis à cartes de Nordévie, sur les Sentiers d’Ambre.
 - **Écarté** : Le tube vertical dans le dos : on le prenait pour un carquois.
@@ -484,6 +531,7 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - On voit l’intérieur : les traces d’outil, et le front noirci.
 - En creux, la forme d’un vrai visage qui sourit.
 - Le nœud du cordon est derrière : quelqu’un d’autre l’a fait.
+- **Contact** : ne bouge pas seule. Il est noué en deux points : il suit l’épaule, il ne claque pas.
 - **Modèle** : 19 × 15 × 8 cm, 900 triangles au plus, bois, corde, abîmé
 - **D’après** : Les masques de la Galerie des Murmures.
 - **Écarté** : Le masque sur le visage : il cachait la seule chose que l’on doit toujours voir.
@@ -494,6 +542,7 @@ Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point d
 - Un anneau de vanne, bien trop grand pour des clés.
 - Chaque souvenir pend à une ficelle de longueur différente, donc rien ne se cogne.
 - Les places vides restent visibles : on voit aussi ce qui manque.
+- **Contact** : balance de 20 degrés au plus. L’anneau balance, les souvenirs aussi, de moins en moins loin. Une pièce de cuir les sépare de la cuisse.
 - **Modèle** : 22 × 14 × 7 cm, 1 500 triangles au plus, fer, corde, porté
 - **D’après** : Les anneaux de manœuvre des Vannes-Basses.
 - **Écarté** : Les crânes et les trophées : ici, on rapporte un souvenir, pas un morceau de quelqu’un.

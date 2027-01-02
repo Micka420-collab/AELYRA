@@ -93,9 +93,10 @@ def plate_pages(r):
         out += [f'### Niveau {p["level"]} : {p["name"]}', "", r.say(p["text"]), "",
                 f'- **Vient de** : {titan["name"] + ", dont le mot est « " + r.say(titan["word"]) + " »" if titan else "personne d’autre que toi"} `{p["id"]}`',
                 f'- **Place** : {r.say(p["place"])}', f'- **Forme** : {r.say(p["draws"])}', *(f"- {r.say(t)}" for t in p["traits"]),
+                f'- **Avec la tenue de l\'école** : {r.say(p["fits"])}',
                 f'- **Modèle** : {size(p)}, {number(p["triangles"])} triangles, {", ".join(p["materials"])}, `{p["colors"]["main"]}` et `{p["colors"]["trim"]}`. Surface visible en cm² : {area}.',
                 f'- **Écarté** : {r.say(p["rejected"])}', *r.noticed(p), ""]
-    out += ["### Sous les plaques, le linge", "", "Ce que l'on porte sans tenue change aussi, trois fois.", ""]
+    out += ["### Sous les plaques, la tenue de ton école", "", "La coupe et la couleur de chaque école restent les mêmes : on reconnaît un Brise-Strate à trente mètres. Ce sont l'usure, les reprises et la broderie qui changent, trois fois.", ""]
     for s in r.e["stages"]:
         parts = ", ".join(f"{k} : {v}" for k, v in s["parts"].items())
         out += [f'- **{s["name"]}**, dès le niveau {s["from_level"]}. {r.say(s["text"])} {s["draws"]} ({parts}.)']
@@ -136,16 +137,44 @@ def moment_pages(r):
     return [*out, ""]
 
 
+FROM = {"neck": "du cou", "shoulder": "de l'épaule"}
+TO = {"belt": "à la ceinture", "thigh": "à mi-cuisse", "knee": "au genou", "calf": "au mollet"}
+CAPE = {"replaces": "Prend la place de la cape de l'école.", "sewn": "Cousue à la cape de l'école, qui reste."}
+
+
+def moves(piece, rules):
+    """Comment une pièce bouge sans rien traverser."""
+    k = piece["contact"]
+    if k["moves"] == "still":
+        return [f'- **Contact** : ne bouge pas seule. {k["text"]}']
+    if k["moves"] == "hangs":
+        return [f'- **Contact** : balance de {k["swing_deg"]} degrés au plus. {k["text"]}']
+    hem = next(b["cm"] for b in rules["body"] if b["id"] == k["from"]) - piece["size_cm"]["height"]
+    return [f'- **Contact** : étoffe qui flotte, {FROM[k["from"]]} {TO[k["to"]]}, l\'ourlet à {number(hem)} cm du sol. {CAPE[k["cape"]]}',
+            f'- **Jambes** : {k["legs"]}', f'- **Banc et selle** : {k["seat"]}', f'- **Bras et arme** : {k["arms"]}']
+
+
+def contact_pages(r):
+    c = r.o["rules"]["contact"]
+    return ["### Rien ne traverse rien", "", c["text"] + " Sur une image arrêtée, un millimètre de trop est un défaut, pas un détail.", "",
+            *(f"- {c[k]}" for k in ("one_cloth", "pinned", "one_per_place", "cord")),
+            "- Du plus près du corps au plus loin : " + ", ".join(c["over"]) + ".",
+            f'- Une étoffe touche ' + ", ".join(c["touches"]) + f' : elle glisse dessus, à {c["gap_mm"]["cloth"]} mm. Une pièce rigide garde {c["gap_mm"]["rigid"]} mm.',
+            f'- Un ourlet reste à {c["hem_min_cm"]} cm du sol au moins. Ce qui pend balance de {c["swing_max_deg"]} degrés au plus.',
+            "- À essayer image par image : " + ", ".join(m["name"] for m in c["moves"]) + ". " + c["tried_on"], "",
+            f'Hauteurs sur le squelette commun, {c["height_cm"]} cm debout. Cou, hanche, genou et cheville sont des os, les autres repères sont placés entre eux : ' + ", ".join(f'{b["name"]} {b["cm"]}' for b in c["body"]) + f'. Statut : {c["status"]}.', ""]
+
+
 def outfit_pages(r):
     o, rules = r.o, r.o["rules"]
     mend = rules["mend"]
     out = ["## Les tenues", "", rules["text"] + " " + rules["lost_text"], "",
            mend["text"] + " Tarif : " + " ; ".join(f'{RARITIES[k].lower()}, {mend["gold"][k]} or et {mend["days"][k]} jours' for k in mend["gold"]) + ". " + rules["mark"]["draws"] + " " + rules["mark"]["text"], "",
            f'**{rules["button"]["name"]}.** {rules["button"]["before"]} Après « {r.data["quests"][rules["button"]["quest"]]["title"]} » : {rules["button"]["after"]} Il change de matière selon l\'année où la tenue a été gagnée : '
-           + ", ".join(rules["button"]["materials_by_year"]) + ".", "", "### Les pièces", ""]
+           + ", ".join(rules["button"]["materials_by_year"]) + ".", "", *contact_pages(r), "### Les pièces", ""]
     for p in o["pieces"]:
         lit = ", éclaire" if p["glow"] else ""
-        out += [f'**{p["name"]}** `{p["id"]}`. {p["use"]}', "", f'- **Place** : {p["place"]}', *(f"- {t}" for t in p["traits"]),
+        out += [f'**{p["name"]}** `{p["id"]}`. {p["use"]}', "", f'- **Place** : {p["place"]}', *(f"- {t}" for t in p["traits"]), *moves(p, rules["contact"]),
                 f'- **Modèle** : {size(p)}, {number(p["triangles"])} triangles au plus, {", ".join(p["materials"])}, {p["wear"]}{lit}', f'- **D\'après** : {p["inspired_by"]}', f'- **Écarté** : {p["rejected"]}', ""]
     out += ["### Les tenues, une par une", ""]
     for group, title in rules["groups"].items():

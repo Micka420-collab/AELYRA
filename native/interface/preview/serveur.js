@@ -54,6 +54,15 @@ export function compterEnvoi(jeu, or) {
   jeu.monde.envoye = { jour, or: (e.jour === jour ? e.or : 0) + or, semaine, total: (e.semaine === semaine ? e.total : 0) + or };
 }
 
+// Une recette réussie pour la première fois rapporte des points, et le niveau suit, comme Evolution.fact. Rien ici ne redescend.
+export function premiereRecette(jeu, id) {
+  const p = jeu.monde.progression;
+  if (p.recettes.includes(id)) return;
+  p.recettes.push(id);
+  p.points = Math.min(p.points + p.gain, p.carre * (p.dernier - 1) ** 2);
+  jeu.monde.niveau = Math.max(jeu.monde.niveau, 1 + Math.floor(Math.sqrt(p.points / p.carre)));
+}
+
 // Une dépense du trésor, comme Guilds.spend : retirer de l'or et bâtir entament la même limite du jour.
 export function depense(limite, compte, jour, or, dehors = false) {   // rend le nouveau compte [jour, retiré, bâti], ou rien si la limite est dépassée
   const [avant, pris, bati] = compte || [jour, 0, 0], [p, b] = avant === jour ? [pris, bati] : [0, 0];

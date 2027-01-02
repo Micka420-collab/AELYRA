@@ -25,7 +25,7 @@ SOON = 8                                   # semaine où une tenue sans date, qu
 
 # Champs obligatoires, puis permis, de chaque sorte de ligne. Une puissance, un prix ou une chance n'y ont pas de place : ils sont refusés.
 LINE = "id speaker text", "when"
-PLATE = "id level titan_id name text zone place draws traits size_cm target_cm2 materials colors triangles rejected noticed", "pattern"
+PLATE = "id level titan_id name text zone place draws traits fits size_cm target_cm2 materials colors triangles rejected noticed", "pattern"
 STAGE = "id from_level name text draws parts", ""
 RANK = "id feats rarity name text stitch color inlay_percent light noticed", ""
 FEAT = "id name hint rarity source unit title_id", ""
@@ -33,11 +33,12 @@ AGE = "id knots name text noticed", ""
 PATCH = "id titan_id source sign main trim", ""
 TITLE = "id name text hint rarity source", "living"
 MOMENT = "id when seconds seen_within_m text sound", ""
-PIECE = "id name kind place zones covers hides size_cm materials wear glow triangles shows use traits inspired_by rejected", ""
+PIECE = "id name kind place zones covers hides size_cm contact materials wear glow triangles shows use traits inspired_by rejected", ""
 OUTFIT = "id name group rarity opens_week source pieces hint text noticed looks", "first_year_only button_place"
 LOOK = "id name main trim", "glow sign print home hint when"
 GAIN = "id points text", "again per_day per_week once gap"
 EARNED, SEWN = ("kind ids count", ""), ("kind quest npc city gold items", "")
+CONTACT = {"cloth": ("moves from to cape legs seat arms", ""), "hangs": ("moves swing_deg text", ""), "still": ("moves text", "")}      # une étoffe, ce qui pend, ce qui ne bouge pas
 
 # Longueur maximale de ce qui s'affiche, fixée avec les écrans.
 NAME, TITLE_NAME, SHORT, HINT, SAID = 32, 24, 84, 110, texts.MAX_LINE
@@ -96,6 +97,8 @@ def shapes(data):
                     shape(x, of, where)
             if "source" in row:
                 shape(row["source"], SEWN if row["source"].get("kind") == "sewn" else EARNED, where)
+            if "contact" in row:
+                shape(row["contact"], CONTACT.get(row["contact"].get("moves"), ("moves", "")), where)
         if len({row["id"] for row in rows}) != len(rows):
             raise StoryError(f'{rows[0]["id"]} et suivantes : identifiant en double')
 
@@ -246,6 +249,28 @@ def outfits(data, ok):
     ok(r["button"]["quest"] in data["scripts"], "bouton : quête inconnue")
 
 
+def contact(data, ok):
+    """Rien ne traverse rien. Ce que des chiffres peuvent promettre avant la modélisation ; le reste se mesure sur le corps qui bouge."""
+    o = data["outfits"]
+    c, pieces = o["rules"]["contact"], o["pieces"]
+    marks, names = {b["id"]: b["cm"] for b in c["body"]}, {b["id"]: b["name"] for b in c["body"]}
+    ok(len(marks) == len(c["body"]) and list(marks.values()) == sorted(set(marks.values()), reverse=True) and 0 < min(marks.values()) and max(marks.values()) < c["height_cm"], "contact : repères du corps, de haut en bas")
+    ok(c["crossed_max_mm"] == 0 and min(c["gap_mm"].values()) > 0, "contact : ce qui traverse d'un millimètre est déjà un défaut")
+    ok(len({m["id"] for m in c["moves"]}) == len(c["moves"]) and {"run", "sit", "ride", "strike"} <= {m["id"] for m in c["moves"]}, "contact : gestes à essayer")
+    ok({"corps", "sol", "monture"} <= set(c["touches"]) and c["over"][0] == "corps" and len(set(c["over"])) == len(c["over"]), "contact : ce que touche une étoffe, et qui passe par-dessus qui")
+    for p in pieces:
+        k = p["contact"]
+        ok(k["moves"] in CONTACT and (k["moves"] == "cloth") == (p["kind"] == "cloth"), f'{p["id"]} : une étoffe flotte, une pièce rigide non')
+        if k["moves"] == "hangs":
+            ok(0 < k["swing_deg"] <= c["swing_max_deg"], f'{p["id"]} : balance trop loin')
+        elif k["moves"] == "cloth":
+            hem = marks.get(k["from"], 0) - p["size_cm"]["height"]
+            ok(abs(hem - marks.get(k["to"], hem + c["height_cm"])) <= c["tolerance_cm"], f'{p["id"]} : sa longueur mène à {hem} cm du sol, pas au repère « {names.get(k["to"], k["to"])} »')
+            ok(hem >= c["hem_min_cm"], f'{p["id"]} : traîne par terre')
+            ok(k["cape"] in ("replaces", "sewn"), f'{p["id"]} : flotte par-dessus la cape de l\'école')
+            ok(k["cape"] == "sewn" or "shoulder_l" in p["zones"] or "back" in p["zones"], f'{p["id"]} : prend la place de la cape sans couvrir ni le dos ni l\'épaule')
+
+
 def chosen(data, ok, row):
     """Chaque histoire possible ouvre exactement une allure, et quelqu'un a quelque chose à dire de chacune."""
     whens, source, graph = [x.get("when") for x in row["looks"]], row["source"], data["story"]
@@ -335,6 +360,12 @@ def shown(data):
                       ("champion.empty", e["champion"]["empty"]), ("grow", e["rules"]["grow_text"]), ("words", e["rules"]["words_text"]), ("experience", data["experience"]["rules"]["text"]), ("lift", data["experience"]["rules"]["lift_text"]),
                       ("gap", data["experience"]["rules"]["gap_text"]), ("cap", data["experience"]["rules"]["cap_text"]), *((f'gain.{g["id"]}', g["text"]) for g in data["experience"]["gains"])):
         yield f"rules.{key}", text, SAID, None
+    for p in e["plates"]:
+        yield f'{p["id"]}.fits', p["fits"], SAID, None
+    for where, row in (("rules.contact", o["rules"]["contact"]), *((f'{p["id"]}.contact', p["contact"]) for p in o["pieces"])):
+        for key in ("text", "one_cloth", "pinned", "one_per_place", "cord", "tried_on", "legs", "seat", "arms"):
+            if key in row:
+                yield f"{where}.{key}", row[key], SAID, None
 
 
 def words(data, ok):
@@ -383,7 +414,7 @@ def numbers(data, ok):
         ok(whole or re.search(rf"\b{WORDS[source['count']] if source['count'] in WORDS else source['count']}\b", said, re.I), f'{row["id"]} : ses phrases ne disent pas « {WORDS.get(source["count"], source["count"])} »')
 
 
-PARTS = (levels, body, seniority, outfits, sources, words, numbers)
+PARTS = (levels, body, seniority, outfits, contact, sources, words, numbers)
 
 
 def problems(data):

@@ -273,7 +273,7 @@ def shared():
 
 def purse(p):
     """Ce que tous les écrans savent de la personne : or, compte, niveau, sac. Donné à la page sous le nom « Commun »."""
-    w, b = p.game.world, p.game.bank
+    w, b, e = p.game.world, p.game.bank, p.game.evolution
     day, gold, week, total = b.sent.get(ME, (0, 0, 0, 0))
     until = b.guarded.get(ME, 0)
     shut = until == float("inf")
@@ -282,4 +282,6 @@ def purse(p):
             "envoye": {"jour": day, "or": gold, "semaine": week, "total": total}, "verrou": {"ferme": shut, "ouverture": 0 if shut else round(until * 3600)},
             "ventes": [{"id": s, "de": x["from"][2:], "or": x["gold"], "arrivee": round(x["due"] * 3600)} for s in b.routes.get(ME, ()) if (x := b.pending[s])["motive"] == "sale"],
             "formes": {verb: form for verb, (_, _, form) in COMMANDS.items()}, "maximum": MAX_AMOUNT,          # pour le serveur de la page
+            # Une recette réussie pour la première fois rapporte des points, et le niveau suit : les écrans voient la même montée que le serveur.
+            "progression": {"points": e.points_of(ME), "recettes": sorted(e.done(ME, "recipe")), "gain": e.gains["recipe"]["points"], "carre": e.x["rules"]["square"], "dernier": e.x["rules"]["cap_level"]},
             "sac": {i: n for (who, i), n in sorted(w.items.items()) if who == ME and n}}

@@ -76,6 +76,7 @@
         "Le bord du poignet est lisse, la main tourne sans frotter.",
         "Elle tient par une lanière de sac, celle que tout Oréa garde derrière la porte."
       ],
+      "fits": "La manche droite s’arrête au-dessus du coude, ou passe dessous, serrée. Les grandes manches du Tisse-Écho sont lacées haut de ce côté.",
       "size_cm": {"height": 22, "width": 11, "depth": 3},
       "target_cm2": {"front": 110, "side": 190, "back": 110},
       "materials": ["os", "cuir"],
@@ -100,6 +101,7 @@
         "Le genou reste libre : la plaque s’arrête un doigt en dessous.",
         "Le dessin est celui d’une porte à deux poignées."
       ],
+      "fits": "Elles remplacent les protections d’école aux tibias. Un manteau long s’ouvre devant, du genou à l’ourlet.",
       "size_cm": {"height": 30, "width": 11, "depth": 4},
       "target_cm2": {"front": 420, "side": 300, "back": 120},
       "materials": ["os", "corde"],
@@ -124,6 +126,7 @@
         "Les bords sont droits, à la règle : aucune autre plaque ne l’est.",
         "La cinquième ne protège rien. On la garde."
       ],
+      "fits": "Les lames s’arrêtent avant le pli de l’aine : la cuisse monte à l’horizontale sans rien toucher. Le fourreau passe par-dessus, à un doigt.",
       "size_cm": {"height": 31, "width": 17, "depth": 5},
       "target_cm2": {"front": 240, "side": 420, "back": 120},
       "materials": ["os", "cuivre"],
@@ -148,6 +151,7 @@
         "Elle boit la lumière. À côté, l’ambre paraît plus clair.",
         "Un numéro de file, rayé, sous le bord."
       ],
+      "fits": "La cape s’attache dessous. Bras levé à la verticale, le bord de la plaque reste à deux doigts du cou.",
       "size_cm": {"height": 17, "width": 19, "depth": 7},
       "target_cm2": {"front": 210, "side": 260, "back": 210},
       "materials": ["os", "cendre"],
@@ -172,6 +176,7 @@
         "Jamais plus haute que l’oreille : le visage reste libre de trois quarts.",
         "Un des arcs est fendu, et il tient."
       ],
+      "fits": "Les trois arcs s’emboîtent quand le bras monte. Le demi-manteau du Bretteur sort de dessous le dernier.",
       "size_cm": {"height": 27, "width": 24, "depth": 12},
       "target_cm2": {"front": 380, "side": 460, "back": 400},
       "materials": ["os", "fer"],
@@ -196,6 +201,7 @@
         "Les toits dépassent dans le dos, à hauteur de coude, et ne touchent jamais le bras.",
         "Une cheminée pointe vers le bas. L’hiver, elle fume quand même un peu."
       ],
+      "fits": "L’étoffe du dos est épinglée sous les toits. Coude au corps, il reste un doigt d’air entre eux et le bras.",
       "size_cm": {"height": 29, "width": 16, "depth": 9},
       "target_cm2": {"front": 90, "side": 380, "back": 240},
       "materials": ["os", "bois"],
@@ -220,6 +226,7 @@
         "De face, on ne voit que deux bords clairs, de chaque côté du cou.",
         "Le battant droit est un peu plus usé : c’est celui que l’on pousse."
       ],
+      "fits": "La capuche tombée se range entre les deux battants. Relevée, elle sort devant eux.",
       "size_cm": {"height": 23, "width": 36, "depth": 9},
       "target_cm2": {"front": 160, "side": 220, "back": 620},
       "materials": ["os", "cuivre"],
@@ -244,6 +251,7 @@
         "La treizième, devant, penche à gauche, du côté du cœur.",
         "Elle suit la coiffure : les cheveux passent entre les lames."
       ],
+      "fits": "La capuche est fendue au sommet : les treize lames passent par la fente, comme les cheveux.",
       "size_cm": {"height": 12, "width": 9, "depth": 30},
       "target_cm2": {"front": 150, "side": 330, "back": 240},
       "materials": ["os", "coquille"],
@@ -268,6 +276,7 @@
         "De loin, une tache claire au milieu du buste. De près, une empreinte.",
         "Elle suit la respiration, et rien d’autre ne bouge."
       ],
+      "fits": "Cousue sur l’étoffe de la poitrine. Le cordon, les sangles et l’écharpe passent à droite.",
       "size_cm": {"height": 16, "width": 14, "depth": 2},
       "target_cm2": {"front": 190, "side": 60, "back": 0},
       "materials": ["mue"],
@@ -284,45 +293,45 @@
     {
       "id": "stage_new",
       "from_level": 1,
-      "name": "Linge neuf",
+      "name": "Tenue neuve",
       "text": "Tout est droit, propre, un peu raide. Il reste un pli au milieu du dos.",
-      "draws": "Toile écrue, coutures droites, ourlets nets, un pli de repassage dans le dos. Les coudes sont encore clairs.",
+      "draws": "La coupe de ton école, sortie du pli : couleur franche, coutures droites, ourlets nets, une marque de repassage dans le dos. Les coudes sont encore clairs.",
       "parts": {
         "tête": "cheveux attachés d’une ficelle",
-        "torse": "toile unie",
+        "torse": "l’étoffe de l’école, unie",
         "bras": "manches entières",
         "jambes": "toile, sans genouillère",
-        "cape": "aucune",
+        "cape": "la découpe de l’école, sans une reprise",
         "arme": "manche neuf, sans une marque"
       }
     },
     {
       "id": "stage_worn",
       "from_level": 10,
-      "name": "Linge porté",
+      "name": "Tenue portée",
       "text": "Les coudes ont pris ta forme. Quelqu’un a repris un ourlet, sans rien dire.",
-      "draws": "Teinte passée aux épaules, coudes doublés de cuir, un ourlet repris d’un autre fil. La toile suit le corps.",
+      "draws": "La même, passée aux épaules, avec les coudes doublés de cuir et un ourlet repris d’un autre fil. L’étoffe suit le corps.",
       "parts": {
         "tête": "mèches libres, une attache de corde",
-        "torse": "toile et cuir",
+        "torse": "étoffe et cuir",
         "bras": "coudes doublés",
         "jambes": "genoux renforcés",
-        "cape": "courte, unie",
+        "cape": "une ligne de sel dans l’ourlet, et les premières reprises",
         "arme": "manche regarni de corde"
       }
     },
     {
       "id": "stage_told",
       "from_level": 18,
-      "name": "Linge raconté",
+      "name": "Tenue racontée",
       "text": "Chaque reprise a son histoire. On commence toujours par la mauvaise.",
-      "draws": "Des pièces d’autres vêtements aux endroits usés, et une doublure brodée qui se voit quand on marche.",
+      "draws": "La même encore, avec des pièces d’autres vêtements aux endroits usés, et une doublure brodée qui se voit quand on marche.",
       "parts": {
         "tête": "tresse nouée de fils dépareillés",
         "torse": "quatre étoffes différentes",
         "bras": "revers brodés",
         "jambes": "cuir patiné",
-        "cape": "longue, doublée",
+        "cape": "doublée, et brodée à l’intérieur",
         "arme": "garde polie par la main"
       }
     }
