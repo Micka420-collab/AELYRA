@@ -85,10 +85,22 @@ bool layers(const World& w, const std::string& out, double step) {
     return ok && spill(out + "/layers.json", meta);
 }
 
+// Affiche les contrôles et dit si tous passent. Un refus va toujours sur la sortie d'erreur.
+bool report(const std::vector<Check>& checks, bool quiet) {
+    bool good = true;
+    for (auto& c : checks) {
+        good = good && c.ok;
+        if (!quiet || !c.ok) std::fprintf(c.ok ? stdout : stderr, "%s %-24s %8.2f  %s\n", c.ok ? "ok    " : "REFUS ", c.id.c_str(), c.value, c.text.c_str());
+    }
+    return good;
+}
+
 // Ce qu'une nappe ne sait pas porter : la peau de la tête, du cou et du rebord, le sol fin posé dessus, et les mousses qui y pendent.
 bool skin(const World& w, const std::string& out, double step) {
     const World::Peel peel = w.peel(World::kCell);
     if (peel.net.idx.empty()) return true;
+    // Un pli laisserait des facettes tournées vers l'intérieur, donc des trous à l'écran : rien ne part avec un seul.
+    if (!report({{"skin_smooth", "La peau du Titan se tisse sans un pli", peel.net.folds == 0, double(peel.net.folds)}}, true)) return false;
     std::string csv = "---,X,Y,Z,Yaw,Length,Width\n";
     char line[160];
     int row = 0;
@@ -146,16 +158,6 @@ void trace(const Ronde& r, int count) {
         const Pose p = r.pose(int(w), t);
         std::printf("%s %.3f %.6f %.6f %.9f %.9f %s %d\n", r.walkers[w].id.c_str(), t, p.p.x, p.p.y, p.yaw, p.speed, r.stops[size_t(r.walkers[w].calls[size_t(p.call)].stop)].id.c_str(), int(p.halted));
     }
-}
-
-// Affiche les contrôles et dit si tous passent. Un refus va toujours sur la sortie d'erreur.
-bool report(const std::vector<Check>& checks, bool quiet) {
-    bool good = true;
-    for (auto& c : checks) {
-        good = good && c.ok;
-        if (!quiet || !c.ok) std::fprintf(c.ok ? stdout : stderr, "%s %-24s %8.2f  %s\n", c.ok ? "ok    " : "REFUS ", c.id.c_str(), c.value, c.text.c_str());
-    }
-    return good;
 }
 
 }  // namespace

@@ -855,6 +855,21 @@ bool World::all_checks_pass() const {
     return !checks.empty() && error.empty();
 }
 
+const char* stream_fault(size_t i, const std::vector<River>& rivers, const std::vector<Fall>& falls, bool chasm, bool* above) {
+    const River& r = rivers[i];
+    if (r.pts.empty()) return "n'a pas d'eau";
+    const V3 e = r.pts.back();
+    bool rises = false, leaps = false, ends = chasm || e.z < 0.3;
+    for (size_t k = 1; k < r.pts.size(); ++k) rises = rises || r.pts[k].z > r.pts[k - 1].z + 1e-6;
+    for (auto& f : falls) leaps = leaps || len3(f.top - e) < 0.01;
+    for (size_t o = 0; o < rivers.size(); ++o) if (o != i) for (auto& q : rivers[o].pts) ends = ends || (hypot2(q.x - e.x, q.y - e.y) < 14 && dabs(q.z - e.z) < 1.5);
+    if (above) *above = leaps;
+    if (rises) return "remonte";
+    if (!leaps && !ends) return "ne mène nulle part";
+    // Au-dessus d'une chute, l'eau perce le rebord de la carapace : cette entaille-là est voulue.
+    return r.dug >= (leaps ? 14 : 8) ? "creuse une tranchée" : nullptr;
+}
+
 void World::stage_proofs() {
     measure_zones();
     auto add = [&](const char* id, const char* text, bool ok, double value) { checks.push_back({id, text, ok, value}); };
@@ -990,16 +1005,12 @@ void World::stage_proofs() {
 
     bad = 0;
     double trench = 0;
-    for (auto& r : rivers) {
-        const V3 e = r.pts.back();
-        bool rises = false, leaps = false, ends = e.z < 0.3 || rift.nearest({e.x, e.y}) < kRiftHalf;
-        for (size_t k = 1; k < r.pts.size(); ++k) rises = rises || r.pts[k].z > r.pts[k - 1].z + 1e-6;
-        for (auto& f : falls) leaps = leaps || len3(f.top - e) < 0.01;
-        for (auto& o : rivers) if (&o != &r) for (auto& q : o.pts) ends = ends || (hypot2(q.x - e.x, q.y - e.y) < 14 && dabs(q.z - e.z) < 1.5);
-        // Au-dessus d'une chute, l'eau perce le rebord de la carapace : cette entaille-là est voulue.
-        const char* fault = rises ? " remonte\n" : !leaps && !ends ? " ne mène nulle part\n" : r.dug >= (leaps ? 14 : 8) ? " creuse une tranchée\n" : nullptr;
+    for (size_t i = 0; i < rivers.size(); ++i) {
+        const River& r = rivers[i];
+        bool leaps = false;
+        const char* fault = stream_fault(i, rivers, falls, rift.nearest({r.pts.back().x, r.pts.back().y}) < kRiftHalf, &leaps);
         if (!leaps) trench = dmax(trench, r.dug);
-        if (fault) { ++bad; error += "le ruisseau né en " + std::to_string(int(r.pts[0].x)) + " " + std::to_string(int(r.pts[0].y)) + fault; }
+        if (fault) { ++bad; error += "le ruisseau né en " + std::to_string(int(r.pts[0].x)) + " " + std::to_string(int(r.pts[0].y)) + " " + fault + "\n"; }
     }
     add("streams_run", "Chaque ruisseau descend jusqu'à la mer, un gouffre ou un autre ruisseau, sans creuser de tranchée (8 m au plus)", bad == 0, trench);
 

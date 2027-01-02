@@ -987,6 +987,7 @@ Net weave(const Hull& hull, Field f, const Cover& cover, std::vector<uint8_t>& b
     };
     for (int go = 0; go < 6; ++go) {
         const std::vector<V3> tight = stitch(f, filled, out);
+        out.folds = tight.size();
         for (V3 q : tight) {
             plugs.push_back(q);
             const V3 o = (q - f.lo) * (1 / f.cell);

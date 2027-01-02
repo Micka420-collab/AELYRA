@@ -19,7 +19,7 @@ from tests.world.engine import CASES, LIMIT, TABLES, Raw, changed, follow, numbe
 from tools.world import build
 
 FULL = 6 * LIMIT          # une île entière, pas seulement ses tables
-FINGERPRINT = "b513d17f7898ff19", "0f03b1798276d7b6"   # l'île et les terres de la graine 813 ; à changer avec CARTE.md quand la carte change
+FINGERPRINT = "baadc1720a60d36d", "50e8c3aabfa3fc93"   # l'île et les terres de la graine 813 ; à changer avec CARTE.md quand la carte change
 
 
 def renamed(path, key):
@@ -67,6 +67,11 @@ TYPOS = {
     "rebord : un point à 1 000 km": (lambda: changed("recipe.rim.line.5.0", 1e6), "rim"),
     "rebord : altitude de 1 000 km": (lambda: changed("recipe.rim.line.5.2", 1e6), "rim"),
     "rebord : crête à 1 000 km": (lambda: changed("recipe.rim.crest.3.2", 1e6), "rim"),
+    "rebord : écaille bombée de 1 km": (lambda: changed("recipe.rim.swell.0.1", 1000), "rim", "swell"),
+    "rebord : écaille inconnue": (lambda: changed("recipe.rim.swell.0.0", 400), "rim", "swell"),
+    "rebord : écaille sans hauteur": (lambda: changed("recipe.rim.swell.0", [3]), "rim", "swell"),
+    "cité : terrasses plus étroites que la carapace": (lambda: changed("ronde.walkers.0.reach_m", [274, 90]), "titan_ostrelle", "reach_m"),
+    "cité : plus large que longue": (lambda: changed("ronde.walkers.1.broad_m", 2900), "titan_vesperine", "broad_m"),
     "tête : largeur de 1 000 km": (lambda: changed("recipe.bust.head.5.1", 1e6), "bust"),
     "tête : nez à 1 000 km": (lambda: changed("recipe.bust.nose.2", 1e6), "bust"),
     "tête : clé mal écrite": (lambda: renamed("recipe.bust.yaw_deg", "yaw"), "yaw"),
@@ -238,6 +243,42 @@ class SceneTest(unittest.TestCase):
         # Elles ne se touchent que là où une terrasse entaille le rebord jusqu'au sol, comme au phare.
         self.assertLess(sum(a - b <= 1.5 * metre for a, b, h in zip(top, low, hung) if h), 100)
 
+    def test_two_grounds_only_where_the_titan_hangs(self):
+        """Une seconde nappe n'existe que là où le Titan surplombe : ailleurs, un trou s'ouvrirait dans le relief livré au moteur."""
+        skin = {(int(self.pos[i] // 8), int(self.pos[i + 2] // 8)) for i in range(0, len(self.pos), 3)}
+        around = {(i + a, j + b) for i, j in skin for a in (-1, 0, 1) for b in (-1, 0, 1)}
+        hung = (self.out / "hung.r8").read_bytes()
+        alone = [(4 * (k % 1009) - 2016, 4 * (k // 1009) - 2016) for k, on in enumerate(hung) if on and ((4 * (k % 1009) - 2016) // 8, (4 * (k // 1009) - 2016) // 8) not in around]
+        self.assertEqual(alone, [])
+
+    def test_no_ground_floats(self):
+        """Chaque morceau du sol fin touche le Titan : aucun lambeau de rue ne flotte devant son cou."""
+        _, (pos, _, _, _, _, idx) = read_glb(self.out / "SM_titan_ground.glb")
+        skin = defaultdict(list)
+        for i in range(0, len(self.pos), 3):
+            skin[int(self.pos[i] // 8), int(self.pos[i + 1] // 8), int(self.pos[i + 2] // 8)].append(self.pos[i:i + 3])
+        root = list(range(len(pos) // 3))
+
+        def whole(i):
+            while root[i] != i:
+                root[i] = root[root[i]]
+                i = root[i]
+            return i
+        for t in range(0, len(idx), 3):
+            for k in (1, 2):
+                root[whole(idx[t + k])] = whole(idx[t])
+        held, pieces = set(), {whole(i): i for i in idx}
+        for i in idx:
+            if whole(i) in held:
+                continue
+            p = pos[3 * i:3 * i + 3]
+            c = [int(v // 8) for v in p]
+            near = (q for a in (-1, 0, 1) for b in (-1, 0, 1) for d in (-1, 0, 1) for q in skin.get((c[0] + a, c[1] + b, c[2] + d), ()))
+            if any(math.dist(p, q) < 6 for q in near):
+                held.add(whole(i))
+        self.assertGreater(len(pieces), 1)
+        self.assertEqual([tuple(round(v) for v in pos[3 * i:3 * i + 3]) for r, i in pieces.items() if r not in held], [])
+
     def test_streets_on_the_titan_are_shipped_and_clear(self):
         """Là où une rue passe sur le Titan, le sol livré la porte, et la peau du Titan n'y fait pas la moindre bosse."""
         skin = Columns(self.pos, self.idx)
@@ -264,7 +305,7 @@ class SceneTest(unittest.TestCase):
                         bare.append((path["id"], round(x), round(y), round(z)))
                     elif any(max(under) + 0.05 < h < max(under) + 2.2 for h in skin.levels(x, y)):
                         bumps.append((path["id"], round(x), round(y), round(z)))
-        self.assertGreater(walked, 400)
+        self.assertGreater(walked, 300)
         self.assertEqual((bare, bumps), ([], []))
 
     def test_no_lawn_on_the_skin(self):

@@ -17,7 +17,7 @@ Oréa, les terres autour d'elle, les quatre Titans qui marchent et leurs villes 
 | Les plantes et ce qu'elles aiment ; le chêne du Pont coupé | Les forêts |
 | L'arche du Pont coupé, dans l'axe du pont | Les autres moitiés d'arches, près du lieu demandé |
 
-Une graine qui rate une preuve est refusée avec le nom de la preuve et l'endroit. La graine du jeu est 813, d'empreinte `b513d17f7898ff19` pour Oréa et `0f03b1798276d7b6` pour les terres autour. Un essai compare ces deux nombres : la carte ne change jamais sans qu'on le veuille. Quand on le veut, l'empreinte se change ici et dans `tests/world/test_scene.py`, et les fils qui s'appuient sur la carte sont prévenus.
+Une graine qui rate une preuve est refusée avec le nom de la preuve et l'endroit. La graine du jeu est 813, d'empreinte `baadc1720a60d36d` pour Oréa et `50e8c3aabfa3fc93` pour les terres autour. Un essai compare ces deux nombres : la carte ne change jamais sans qu'on le veuille. Quand on le veut, l'empreinte se change ici et dans `tests/world/test_scene.py`, et les fils qui s'appuient sur la carte sont prévenus.
 
 ## La vue de l'image du README
 
@@ -28,7 +28,7 @@ L'image de référence (« La cité sur la tortue géante ») est devenue un end
 | Point de vue | Le Pont coupé, au bout du dallage : x 1280, y −1290, z 107, dans le repère d'Oréa |
 | Regard | Lacet 79,25°, vers le haut de 2,9°, champ horizontal de 95° |
 | Premier plan | Le pont brisé, le Chêne des seuils et sa branche de 18 m, la mousse pendante |
-| À gauche | Cinq plaques dressées dans la mer, hautes de 170 à 300 m, avec des pins accrochés à leurs gradins |
+| À gauche | Juste derrière le chêne, une falaise de 104 m ; au-delà, la vallée s'ouvre sur cinq plaques dressées dans la mer, hautes de 170 à 300 m, avec des pins accrochés à leurs gradins |
 | Au centre | La tête d'Oréa : bec, narines, bouche, paupières, veines bleu-vert, cou plissé |
 | À droite | Le rebord de la carapace, les trois Halles du Rebord, la Couronne et sa Grande Cloche, neuf terrasses |
 | En bas à droite | Les Quais aux Lanternes : trois quais, deux jonques à voiles rouges, trois barques |
@@ -60,8 +60,8 @@ Une grille ne porte qu'une altitude par point : elle ne sait pas dessiner une t�
 
 | Pièce | Ce que c'est |
 |---|---|
-| La nappe du dessous | Le terrain ordinaire, sous la tête, le cou, l'épaule et le rebord. Elle se dessine en entier |
-| La peau | Une maille fermée (100 000 sommets, 198 000 facettes au pas de 4 m) : tête, cou, épaule, lèvre de la carapace. Les rues, places et ruisseaux y sont creusés avant de la tisser, 35 cm sous le sol qui les recouvre |
+| La nappe du dessous | Le terrain ordinaire, sous la tête, le cou, l'épaule et le rebord. Elle se dessine en entier. Partout où le Titan ne surplombe pas, c'est le sol où l'on marche, cailloux compris : il n'y en a qu'un |
+| La peau | Une maille fermée (121 000 sommets, 241 000 facettes au pas de 4 m) : tête, cou, épaule, lèvre de la carapace. Les rues, places et ruisseaux y sont creusés avant de la tisser, 35 cm sous le sol qui les recouvre |
 | La nappe du dessus | Le sol où l'on marche sur le Titan : rues, terrasses, herbe des bords. Elle se rompt au bord d'un surplomb, et plonge sous la peau là où personne ne passe, pour que leur rencontre soit une ligne douce |
 
 On marche toujours à l'altitude `World::height`, jamais sur la peau : `tests/world` vérifie qu'aucune rue du Titan ne manque de sol et que la peau n'y fait pas de bosse. L'eau suit la même règle. Un ruisseau qui passe sous l'épaule coule sur la nappe du dessous au lieu de trancher le Titan, et chaque cascade suit une vraie courbe de chute (`falls[].path`), jusqu'au sol, à la mer ou à l'épaule.
@@ -76,6 +76,7 @@ Sa forme s'écrit à la main dans `orea.json`, en mètres. Le moteur refuse une 
 | `bust.neck` | Une coupe du cou : `[x, y, axe, demi-largeur, dessus, dessous]`, de la tête vers la carapace |
 | `bust.limbs` | L'épaule et la patte : des points `[x, y, z, rayon]` |
 | `rim.line` | Un point de la lèvre de la carapace : `[x, y, altitude, avancée au-dessus du vide, longueur de la côte derrière elle]` |
+| `rim.swell` | Une grande écaille bombée, derrière la tête : `[rang de la côte, hauteur du bombement]`, de 0 à 40 m |
 
 Sur la tête et le cou, le sol d'une ruine reste de la peau : la mousse n'y tient que par plaques, et un essai le vérifie.
 
@@ -107,7 +108,8 @@ Sur la tête et le cou, le sol d'une ruine reste de la peau : la mousse n'y tien
 | `vistas_open` | De chaque belvédère, on voit ce qu'il promet |
 | `arches` | Chaque portail s'atteint à pied, ses deux pieds au sol, dans la bonne zone, loin des seuils de combat |
 | `dungeons_finishable` | Chaque donjon se termine, et la salle du gardien laisse à l'arène tout son rayon une fois les murs posés (86 cm de chaque côté) : 9 cases de 4 m jusqu'à 17 m de rayon, 11 jusqu'à 20 m |
-| `ronde_*` | Les quatre Titans bouclent leur tour à l'heure sans jamais se toucher |
+| `ronde_*` | Les quatre Titans bouclent leur tour à l'heure sans jamais se toucher. `ronde_real_width` compte les terrasses, les toits et les pontons (`reach_m`, `broad_m` et `tip_m` dans `ronde.json`) : 33 m restent libres au plus serré |
+| `skin_smooth` | La peau livrée au moteur ne garde aucun pli. Mesurée avec `--out` seulement, parce que la tisser prend trois secondes ; un seul pli, et rien n'est livré |
 
 ## Vérifier
 

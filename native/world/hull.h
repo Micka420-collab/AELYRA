@@ -116,7 +116,7 @@ public:
 struct Cover { std::vector<float> top, lid, rise; std::vector<uint8_t> sheet; };  // sheet : 1 là où le sol se dessine
 
 struct NetVertex { V3 p, n; Skin skin; double ao = 1; };
-struct Net { std::vector<NetVertex> v; std::vector<uint32_t> idx; };
+struct Net { std::vector<NetVertex> v; std::vector<uint32_t> idx; size_t folds = 0; };   // folds : plis que le tissage n'a pas su défaire, zéro attendu
 // Filets de surface : un sommet par case traversée, une facette par arête franchie. `buried` : 255 là où le sol passe dessus.
 Net weave(const Hull& hull, Field field, const Cover& cover, std::vector<uint8_t>& buried);
 // Une barbe de mousse : elle pend de `p`, contre la peau qui regarde vers `out`.

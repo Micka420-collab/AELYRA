@@ -340,12 +340,17 @@ double World::sunk(double x, double y) const {
     const double skin = smooth(0.40, 0.60, hide.linear(x, y)) * smooth(2.2, 6, past + 0.9 * noise(x / 6, y / 6, s32(411)));
     return kSunk * dmax(lip, skin);
 }
+void World::resurface(size_t k, double z) {
+    if (!low.v.empty() && base.v[k] - low.v[k] <= kSame) low.v[k] = float(z);
+    base.v[k] = float(z);
+}
 bool World::hangs(double x, double y) const { return !low.v.empty() && base.linear(x, y) - low.linear(x, y) > 2; }
 double World::under(double x, double y) const {
     if (low.v.empty()) return height(x, y);
     // Une route creusée plus bas que la peau du dessous l'emporte : la nappe du dessous ne la recouvre jamais.
     const double beneath = low.cubic(x, y), top = height(x, y);
-    return base.cubic(x, y) - beneath < 0.05 ? top : dmin(top, beneath);
+    // Sans volume au-dessus, il n'y a qu'un sol, ses cailloux compris : deux nappes à un mètre l'une de l'autre se liraient comme un éboulis qui flotte.
+    return base.cubic(x, y) - beneath < 0.05 || field.lift(x, y) < -1e5 ? top : dmin(top, beneath);
 }
 
 // ---------------------------------------------------------------------------------------------- zones
@@ -473,7 +478,7 @@ void World::stage_rifts() {
                 const double d = dist(p, c) + 38 * noise(p.x / 120, p.y / 120, s32(301));
                 if (d > z.reach + 40) continue;
                 const double silt = recipe.tide_low + 0.9 + 1.5 * fbm(p.x / 70, p.y / 70, s32(302), 4) + 3.4 * sq(sat(1 - d / (0.55 * z.reach)));
-                base.v[k] = float(mix(dmin(silt, 3.2), dmin(base.v[k], recipe.tide_low - 5), smooth(z.reach - 70, z.reach - 8, d)));
+                resurface(k, mix(dmin(silt, 3.2), dmin(base.v[k], recipe.tide_low - 5), smooth(z.reach - 70, z.reach - 8, d)));
             }
             continue;
         }
@@ -587,8 +592,8 @@ void World::stage_rifts() {
             for (int j = base.snap(dmin(a.y, b.y) - 34); j <= base.snap(dmax(a.y, b.y) + 34); ++j)
                 for (int q = base.snap(dmin(a.x, b.x) - 34); q <= base.snap(dmax(a.x, b.x) + 34); ++q) {
                     const double d = seg_dist(base.node(q, j), a, b);
-                    float& v = base.at(q, j);
-                    if (d < 34) v = float(dmax(v, crest - 0.02 * d - 0.14 * dmax(0, d - 11)));
+                    const size_t k = size_t(j) * kN + size_t(q);
+                    if (d < 34) resurface(k, dmax(base.v[k], crest - 0.02 * d - 0.14 * dmax(0, d - 11)));
                 }
         }
         g.za = base.nearest(g.a); g.zb = base.nearest(g.b);
