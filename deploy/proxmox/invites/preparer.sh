@@ -40,6 +40,12 @@ if $APPLIQUER; then
   [[ ($ID == debian && ${VERSION_ID%%.*} -ge $MINI) || -n ${AELYRA_ESSAI:-} ]] || { echo "Refus : il faut Debian $MINI ou plus récente." >&2; exit 1; }
 fi
 
+etape "IPv4 d'abord : le pare-feu refuse l'IPv6 en sortie"
+ecrire /etc/gai.conf 0644 <<'F'
+# AELYRA : sans cela, chaque téléchargement attendrait l'échec de l'IPv6 avant de passer en IPv4.
+precedence ::ffff:0:0/96  100
+F
+
 etape "Paquets et mises à jour de sécurité automatiques"
 faire apt-get update -q
 faire apt-get install -yq --no-install-recommends ca-certificates curl gnupg nftables unattended-upgrades prometheus-node-exporter python3 xz-utils openssl qemu-guest-agent

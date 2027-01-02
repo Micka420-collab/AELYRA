@@ -26,6 +26,11 @@ if $APPLIQUER; then
   if $TAILSCALE && ! command -v tailscale >/dev/null; then echo "Tailscale absent." >&2; exit 1; fi
 fi
 
+# nmbd annonce la machine au réseau local par NetBIOS : inutile ici. Masqué avant l'installation, car son premier
+# démarrage échoue derrière notre pare-feu après une minute et demie, et laisse la machine en erreur.
+faire systemctl mask nmbd.service
+if systemctl is-active --quiet nmbd.service; then faire systemctl stop nmbd.service; fi
+if systemctl is-failed --quiet nmbd.service; then faire systemctl reset-failed nmbd.service; fi
 faire apt-get install --yes --no-install-recommends samba
 if ! id "$COMPTE" >/dev/null 2>&1; then
   faire useradd --system --no-create-home --shell /usr/sbin/nologin "$COMPTE"
@@ -40,8 +45,6 @@ faire install -D -o root -g root -m 0644 "$(dirname "$0")/smbd-reseau.conf" \
   /etc/systemd/system/smbd.service.d/aelyra-reseau.conf
 faire systemctl daemon-reload
 faire systemctl enable --now smbd
-# nmbd annonce la machine au réseau local par NetBIOS : inutile ici, donc arrêté.
-if systemctl cat nmbd.service >/dev/null 2>&1; then faire systemctl disable --now nmbd; fi
 faire systemctl restart smbd
 # Lecture seule en HTTPS, visible du seul réseau Tailscale. Ne jamais remplacer « serve » par « funnel ».
 if $TAILSCALE; then

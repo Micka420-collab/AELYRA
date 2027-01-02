@@ -574,6 +574,9 @@ def livrer(h: Hote, reglages: dict, archives: dict[str, Path]) -> None:
                 en_place[role] = {}  # machine pas encore préparée : rien à accorder
             if role not in neuves and en_place[role]:
                 contrats[role] = en_place[role]['contrat']
+            elif role not in neuves:
+                print(f'ATTENTION : {role} ne répond pas ou n’est pas encore préparée, son contrat n’est pas comparé. '
+                      'Si elle servait déjà, l’allumer et relancer avant d’ouvrir aux joueurs')
     if len(set(contrats.values())) > 1:
         raise Refus('le jeu et la voix n’auraient plus le même contrat. Livrer les deux ensemble : livrer --jeu … --voix …')
     posees = []
@@ -670,6 +673,7 @@ def adresse(h: Hote, reglages: dict, role: str) -> str | None:
 def regles(role: str, voisins: dict[str, str | None]) -> str:
     """Règles posées devant la machine, hors de sa portée : même prise par un intrus, elle ne voit pas la maison."""
     l = [MARQUE, '[OPTIONS]', '', 'enable: 1', 'policy_in: DROP', 'policy_out: ACCEPT', 'dhcp: 1', 'ndp: 1', 'radv: 0', 'macfilter: 1',
+         'layer2_protocols: ARP,IPv4,IPv6',  # sans elle, une trame marquée VLAN 0 passe à côté des règles
          'log_level_in: nolog', 'log_level_out: nolog', '', '[RULES]', '']
     for proto, port in PORTS_JOUEURS[role]:
         l.append(f'IN ACCEPT -p {proto} -dport {port} -log nolog')

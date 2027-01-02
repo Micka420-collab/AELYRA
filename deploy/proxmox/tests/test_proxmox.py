@@ -290,6 +290,7 @@ class Outil(Base):
         self.assertNotIn('IN ACCEPT -p', jeu)  # rien d'ouvert à Internet pour le jeu
         for t in (voix, jeu):
             self.assertIn('policy_in: DROP', t)
+            self.assertIn('layer2_protocols: ARP,IPv4,IPv6', t)  # ferme les trames marquées VLAN 0
             regles = [l for l in t.splitlines() if l.startswith('OUT')]
             fin = len(self.p.PRIVES) + len(self.p.IPV6)
             self.assertTrue(all('DROP' in l or 'REJECT' in l for l in regles[-fin:]))
@@ -444,6 +445,9 @@ class Outil(Base):
         (self.d / 'reponses.json').write_text(json.dumps(reponses))
         self.assertIn('même contrat', self.lance('livrer', '--jeu', str(jeu), '--appliquer', code=2))
         self.lance('livrer', '--jeu', str(voix), '--appliquer', code=2)
+        (self.d / 'reponses.json').write_text(json.dumps({'--version': {'out-data': '{}'}}))
+        self.assertIn('ATTENTION : voix ne répond pas', self.lance('livrer', '--jeu', str(jeu)))
+        (self.d / 'reponses.json').write_text(json.dumps(reponses))
         for i, donnees in enumerate((jeu.read_bytes()[:100000], b'', b'pas une archive', bytes([31, 139, 8, 0]) + os.urandom(500))):
             (self.d / 'abimee').write_bytes(donnees)
             with self.subTest(i=i):
