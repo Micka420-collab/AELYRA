@@ -1,6 +1,6 @@
 """Traces de référence pour le moteur de zone en C++ (native/zone).
 
-Le butin, le grand livre et la bourse de chasse existent en Python, où ils ont
+Le butin, le grand livre, la bourse de chasse et l'expérience existent en Python, où ils ont
 été réglés, et en C++, où le jeu les exécute. Une trace garde des demandes et
 la réponse de la version Python ; trace_test.cpp doit rendre les mêmes.
 
@@ -12,11 +12,13 @@ import json
 import random
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
 from ..combat.dice import Dice
 from ..combat.engine import Rng
 from ..combat.loot import LootLedger, pick_age, pick_variant
 from ..combat.reference import Reference, RuleError
+from ..estate.evolution import Evolution
 from ..estate.hunt import Hunt
 from ..estate.world import MAX_AMOUNT, Refused, Rules, World
 
@@ -156,6 +158,43 @@ def purse_cases(rng):
             dict(id="miettes", rules={"after": .35, "days": 3}, kills=year(.05, 40))]
 
 
+# -- expérience -----------------------------------------------------------------
+
+FACTS = {"main": "quest", "side": "quest", "raid": "dungeon"}             # gain -> fait, quand leurs noms diffèrent
+
+
+def play_growth(ref, rules, case):
+    """Une vie : ce qu'une personne fait, heure par heure. Rend ses points et son niveau après chaque fait."""
+    world = World(rules, Dice(SECRET, "traces de zone"))
+    life, out = Evolution(world, SimpleNamespace(entered={}), None, ref), []
+    world.levels["c:alix"] = case["level"]
+    for hours, kind, what, _ in case["facts"]:
+        world.now = hours
+        if kind == "creature":
+            life.creature("c:alix", what)
+        else:
+            world.within(life.fact, "c:alix", FACTS.get(kind, kind), what)
+        out.append("%d %d" % (life.points_of("c:alix"), life.level("c:alix")))
+    return out
+
+
+def growth_cases(ref, rules, rng):
+    quests = [(("side", "main")[q["mandatory"]], q["id"], 0) for q in rules.raw["quests"]["records"]]
+    beasts = [("creature", k, r["level"]) for k, r in sorted(rules.creatures.items()) if r["disposition"] == "hostile"]
+    runs = [(kind, k, d["recommended_level"]) for k, d in sorted(ref.dungeons.items()) for kind in (("dungeon", "raid")[d["group_min"] > 1], "recited")]
+    firsts = [("recipe", k, 0) for k in sorted(rules.recipes)] + [(kind, "%s_%d" % (kind, n), 0) for kind in ("mission", "event", "trail", "birth") for n in range(6)]
+
+    def life(picks, steps):
+        hours, facts = 0., []
+        for _ in range(steps):
+            hours += rng.choice((.05, .05, .25, 1, 7, 20))
+            facts.append([hours, *rng.choice(rng.choice(picks))])
+        return facts
+    hunt = [[n * .01 + 24 * (n // 130), *rng.choice(beasts[:6])] for n in range(390)]      # trois jours au-delà du plafond
+    return [dict(id="histoire", level=1, facts=[[n * 5., *row] for n, row in enumerate(quests)]), dict(id="chasse", level=1, facts=hunt),
+            dict(id="vie", level=1, facts=life((quests, beasts, beasts, runs, firsts), 420)), dict(id="arrivee au niveau 20", level=20, facts=life((beasts, runs, firsts), 260))]
+
+
 # -- ensemble ----------------------------------------------------------------------
 
 def play(ref, rules, data):
@@ -165,12 +204,14 @@ def play(ref, rules, data):
         case["expect"] = play_ledger(rules, case)
     for case in data["purse"]:
         case["expect"] = play_purse(rules, case)
+    for case in data["growth"]:
+        case["expect"] = play_growth(ref, rules, case)
     return data
 
 
 def record(ref, rules, seed=1):
     rng = random.Random(seed)
-    return play(ref, rules, dict(loot=loot_cases(ref, rng), ledger=ledger_cases(rules, rng), purse=purse_cases(rng)))
+    return play(ref, rules, dict(loot=loot_cases(ref, rng), ledger=ledger_cases(rules, rng), purse=purse_cases(rng), growth=growth_cases(ref, rules, rng)))
 
 
 def verify(ref, rules, data):
@@ -191,7 +232,7 @@ def main():
     data = json.loads(FILE.read_text(encoding="utf-8"))
     if bad := verify(ref, rules, data):
         raise SystemExit("Traces différentes : %s. Après un changement voulu : python -m tools.zone.traces --write" % " ; ".join(bad))
-    print("OK : %d butins, %d échanges et %d chasses rejoués à l'identique." % tuple(sum(len(c["expect"]) for c in data[k]) for k in ("loot", "ledger", "purse")))
+    print("OK : %d butins, %d échanges, %d chasses et %d faits rejoués à l'identique." % tuple(sum(len(c["expect"]) for c in data[k]) for k in ("loot", "ledger", "purse", "growth")))
 
 
 if __name__ == "__main__":

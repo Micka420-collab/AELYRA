@@ -30,6 +30,8 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Voie;               // Kwang, Yin ou Voyageur
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Lean;               // conviction
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Level = 1;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Points = 0;         // expérience depuis ce niveau
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 PointsNext = 0;     // ce que demande le suivant ; 0 au dernier
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FName> Flags;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FName> Done;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraActiveQuest> Active;

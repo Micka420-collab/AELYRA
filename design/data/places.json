@@ -17,6 +17,17 @@
       "camps": [
         {"key": "crabs_quay", "creature_id": "keel_crab", "zone_id": "orea_quay", "x": 26, "y": 0, "radius_m": 5, "count": 3}
       ]
+    },
+    {
+      "id": "orea_quay",
+      "name": "Quai d'Oréa",
+      "spawn": {"x": -151, "y": -2.2, "z": 78.1, "yaw_deg": 0},
+      "fixtures": [],
+      "camps": [
+        {"key": "duel_quay_1", "creature_id": "ash_guard", "zone_id": "orea_quay", "x": -112.4, "y": 12.5, "z": 78.1, "radius_m": 1, "count": 1, "level": 1},
+        {"key": "duel_quay_2", "creature_id": "ash_guard", "zone_id": "orea_quay", "x": -82, "y": 19.7, "z": 78.1, "radius_m": 1, "count": 1, "level": 2},
+        {"key": "duel_quay_3", "creature_id": "ash_guard", "zone_id": "orea_quay", "x": -53, "y": 29, "z": 78.1, "radius_m": 1, "count": 1, "level": 3}
+      ]
     }
   ]
 }

@@ -9,6 +9,19 @@ class UAelyraPresentation;
 class USkeletalMesh;
 class UStaticMesh;
 
+// Où une carte d'Unreal se pose dans le monde d'Oréa.
+USTRUCT(BlueprintType)
+struct FAelyraMap
+{
+	GENERATED_BODY()
+	// Mètres du monde à l'origine de la carte : x vers l'est, y vers le sud, z vers le haut.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aelyra") FVector Origin = FVector::ZeroVector;
+	// Direction de l'axe X de la carte, en degrés : 0 à l'est, 90 au sud.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aelyra") double Yaw = 0;
+	// Zone de zones.json où se trouve toute la carte (« orea_quay »).
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aelyra") FName Zone;
+};
+
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "AELYRA"))
 class AELYRARUNTIME_API UAelyraSettings : public UDeveloperSettings
 {
@@ -18,6 +31,8 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Zone") FName Place;
 	// Pose un sol et une lumière sous ce lieu. Pour essayer sans carte.
 	UPROPERTY(Config, EditAnywhere, Category = "Zone") bool bTestGround = false;
+	// Chaque carte par son nom (« L_Quai ») : sa place dans le monde et sa zone. Voir AAelyraGameState.
+	UPROPERTY(Config, EditAnywhere, Category = "Zone") TMap<FName, FAelyraMap> Maps;
 
 	// Corps de chaque créature, par identifiant (« keel_crab »). Les absentes prennent la classe par défaut.
 	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TMap<FName, TSoftClassPtr<AAelyraCreature>> Creatures;

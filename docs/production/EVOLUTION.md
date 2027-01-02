@@ -111,7 +111,7 @@ Le dessin de la neuvième plaque est tiré une fois par personne, par le serveur
 ## Ce qui reste à brancher
 
 - **Donjons et créatures.** Le lot « donjons, première victoire, troc, mort et fusées » appelle `Expeditions.ended`, `Hunt.beaten` et `falls.outfits`. Tant qu'il n'est pas réuni avec celui-ci, seuls les essais annoncent la fin d'un donjon et la mort d'une créature.
-- **Zone C++.** `native/zone` ne lit pas encore `experience.json` : le niveau n'y monte pas.
+- **Zone C++.** `native/zone/growth.h` lit `experience.json` : créatures, quêtes et premières recettes y font monter le niveau, comme ici. Donjons, stèles, fêtes et services attendent leur appel, `Realm::learn`. Les plaques, les tenues et les titres n'y sont pas encore.
 - **Écrans et scènes.** Quatre pages et quatre petites scènes sont décrites, aucune n'est à l'écran.
 - **Mesures dans Unreal.** Triangles, distance de lecture, tissu simulé : les nombres des tables sont des cibles.
 

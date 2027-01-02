@@ -6,6 +6,7 @@
 #include "AelyraPose.h"
 #include "AelyraSettings.h"
 #include "CollisionQueryParams.h"
+#include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -331,6 +332,123 @@ bool FAelyraBodyTest::RunTest(const FString&)
 	TestTrue(*FString::Printf(TEXT("%d techniques jouées"), Count), Count >= 46);
 	TestTrue(*FString::Printf(TEXT("l'arme suit sa fiche à %.2f degrés près"), Askew), Askew < 1);
 	AddInfo(FString::Printf(TEXT("%d techniques : os à %.2f cm près, arme à %.2f degrés, main à %.0f m/s au plus"), Count, Apart, Askew, Fastest / 100));
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+// Chaque technique face à un mur, dos au mur et de côté, mesurée sur les os d'Unreal : sans la règle puis avec.
+// La tête suit qui compte : celui qu'une scène désigne, puis celui que vise un geste ; et elle revient quand plus rien ne la retient.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraGazeTest, "Aelyra.Regard", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraGazeTest::RunTest(const FString&)
+{
+	USkeletalMesh* Mesh = Model();
+	FStage Scene;
+	if (!TestNotNull(TEXT("mannequin du moteur"), Mesh) || !Scene.Open(*this, TEXT("blade"), TEXT("Yin"))) return false;
+	const FVector Spot(-600, 800, 90);
+	AAelyraCharacter* Puppet = Scene.World->SpawnActor<AAelyraCharacter>(Spot, FRotator::ZeroRotator);
+	AAelyraCharacter* Other = Scene.World->SpawnActor<AAelyraCharacter>(Spot + FRotator(0, 50, 0).RotateVector(FVector(300, 0, 0)), FRotator::ZeroRotator);
+	UAelyraAnimInstance* Acts = Puppet ? Dress(Puppet, Mesh) : nullptr;
+	if (!TestNotNull(TEXT("un corps"), Acts) || !TestNotNull(TEXT("et quelqu'un"), Other)) return false;
+	const auto Skull = [Puppet]() { return Puppet->GetMesh()->GetSocketQuaternion(TEXT("head")); };
+	const auto Turned = [](const FQuat& From, const FQuat& To) { return FRotator::NormalizeAxis((To * From.Inverse()).Rotator().Yaw); };
+	Scene.Pass(1);
+	const FQuat Calm = Skull();
+	Acts->Attention = Other;
+	Scene.Pass(1);
+	const double Found = Turned(Calm, Skull());
+	TestTrue(*FString::Printf(TEXT("la tête se tourne vers lui : %.0f degrés pour 50"), Found), FMath::Abs(Found - 50) < 8);
+	Acts->bGaze = false;
+	Scene.Pass(1);
+	TestTrue(*FString::Printf(TEXT("éteint, elle revient (%.1f degrés)"), Turned(Calm, Skull())), FMath::Abs(Turned(Calm, Skull())) < 4);
+	Acts->bGaze = true;
+	Acts->Attention = nullptr;
+	// Un geste qui le vise suffit, tant que le combat dure.
+	UAelyraCombatComponent* Played = Puppet->GetCombat();
+	Played->bFighting = true;
+	Scene.Pass(1);
+	const FQuat Ready = Skull();
+	Played->Gesture.Goal = Other;
+	Scene.Pass(1);
+	const double Foe = Turned(Ready, Skull());
+	TestTrue(*FString::Printf(TEXT("en garde, elle suit celui qu'il vise : %.0f degrés"), Foe), Foe > 25 && Foe < 70);
+	Played->Gesture.Goal = nullptr;
+	Played->bFighting = false;
+	Scene.Pass(1);
+	TestTrue(*FString::Printf(TEXT("le combat fini, elle regarde devant (%.1f degrés)"), Turned(Calm, Skull())), FMath::Abs(Turned(Calm, Skull())) < 4);
+	AddInfo(FString::Printf(TEXT("la tête tourne de %.0f degrés vers quelqu'un à 50, de %.0f en garde"), Found, Foe));
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraWallTest, "Aelyra.Murs", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraWallTest::RunTest(const FString&)
+{
+	const TSharedPtr<const aelyra::gesture::Book> Book = FAelyraData::Gestures();
+	USkeletalMesh* Mesh = Model();
+	if (!TestTrue(TEXT("les gestes se chargent"), Book.IsValid()) || !TestNotNull(TEXT("mannequin du moteur"), Mesh)) return false;
+	FStage Scene;
+	if (!Scene.Open(*this, TEXT("blade"), TEXT("Yin"))) return false;
+	const FVector Spot(-600, 800, 90);
+	AAelyraCharacter* Puppet = Scene.World->SpawnActor<AAelyraCharacter>(Spot, FRotator::ZeroRotator);
+	UAelyraAnimInstance* Acts = Puppet ? Dress(Puppet, Mesh) : nullptr;
+	if (!TestNotNull(TEXT("un corps pour les gestes"), Acts)) return false;
+	AActor* Wall = Scene.World->SpawnActor<AActor>();
+	UBoxComponent* Slab = NewObject<UBoxComponent>(Wall);
+	Wall->SetRootComponent(Slab);
+	Slab->SetBoxExtent(FVector(50, 600, 400));
+	Slab->SetCollisionProfileName(TEXT("BlockAll"));
+	Slab->RegisterComponent();
+	Wall->SetActorLocation(FVector(Spot.X + 50 + 50, Spot.Y, 0));
+	const double Face = Spot.X + 50;
+	UAelyraCombatComponent* Played = Puppet->GetCombat();
+	Played->bFighting = true;
+	int32 Serial = 0;
+	struct FTold { int32 Frames = 0, Hands = 0, Blade = 0, Rubs = 0; double Deepest = 0; FString Where; } Told[2];
+	for (const bool bWalls : {false, true})
+	{
+		Acts->bWalls = bWalls;
+		FTold& Sum = Told[bWalls];
+		for (const double Yaw : {0., 90., 180.}) for (const auto& Entry : Book->all())
+		{
+			const aelyra::gesture::Gesture& Sheet = Entry.second;
+			if (Entry.first.rfind("ab_", 0) != 0 || Sheet.weapon.empty()) continue;
+			const aelyra::gesture::Arm& Arm = Book->arm(Sheet.weapon);
+			Puppet->SetActorLocationAndRotation(Spot, FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+			Acts->Weapon = AelyraNative::ToName(Sheet.weapon);
+			Scene.Pass(.3f);
+			FAelyraGesture& Now = Played->Gesture;
+			Now = FAelyraGesture();
+			Now.Serial = ++Serial;
+			Now.Ability = AelyraNative::ToName(Entry.first);
+			Now.Start = Played->ServerTime();
+			Now.Strike = Now.Start + float(Sheet.drawn);
+			Now.Beat = EAelyraBeat::Ready;
+			for (float Spent = 0; Spent < Sheet.end + .2; Spent += Frame)
+			{
+				if (Spent > Sheet.drawn) Now.Beat = EAelyraBeat::Strike;
+				if (Spent > Sheet.end) Now.Beat = EAelyraBeat::None;
+				Scene.Wrapper.TickTestWorld(Frame);
+				const USkeletalMeshComponent* Skin = Puppet->GetMesh();
+				const FTransform Held = Skin->GetSocketTransform(Acts->WeaponBone, RTS_World);
+				double Blade = -99, Hand = -99;
+				for (const aelyra::body::Vec& End : {Arm.heel, Arm.tip})
+					if (const FVector At = Held.GetLocation() + Held.GetRotation().RotateVector(AelyraPose::ToVector(End) * AelyraNative::Meter); At.Z > 50) Blade = FMath::Max(Blade, At.X - Face);
+				for (const char* Bone : {"hand_r", "hand_l"}) Hand = FMath::Max(Hand, Skin->GetSocketLocation(FName(Bone)).X - Face);
+				++Sum.Frames;
+				Sum.Hands += Hand > 2;
+				Sum.Blade += Blade > 2;
+				Sum.Rubs += Acts->GetShow().rub.on;
+				if (Blade > Sum.Deepest) { Sum.Deepest = Blade; Sum.Where = FString::Printf(TEXT("%s, tourné de %.0f, à %.2f s"), *Now.Ability.ToString(), Yaw, Spent); }
+			}
+		}
+		AddInfo(FString::Printf(TEXT("%s la règle : arme dans le mur sur %.1f %% des images (%.0f cm au plus, %s), mains %.1f %%, l'arme racle sur %.1f %%"), bWalls ? TEXT("avec") : TEXT("sans"),
+			100. * Sum.Blade / Sum.Frames, Sum.Deepest, *Sum.Where, 100. * Sum.Hands / Sum.Frames, 100. * Sum.Rubs / Sum.Frames));
+	}
+	const auto Share = [](int32 Part, const FTold& Sum) { return 100. * Part / FMath::Max(1, Sum.Frames); };
+	TestTrue(*FString::Printf(TEXT("sans la règle, l'arme traverse : %.1f %%"), Share(Told[0].Blade, Told[0])), Share(Told[0].Blade, Told[0]) > 10 && Told[0].Rubs == 0);
+	TestTrue(*FString::Printf(TEXT("avec elle, l'arme reste devant le mur : %.1f %% des images dedans"), Share(Told[1].Blade, Told[1])), Share(Told[1].Blade, Told[1]) < 4);
+	TestTrue(*FString::Printf(TEXT("et les mains : %.1f %%"), Share(Told[1].Hands, Told[1])), Share(Told[1].Hands, Told[1]) < 3);
+	TestTrue(TEXT("l'arme racle le mur : les effets savent où"), Told[1].Rubs > 0);
 	Scene.Wrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }
