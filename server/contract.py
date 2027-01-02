@@ -124,7 +124,8 @@ def rust(c, source, bench=False):
 
 
 # -- C++ --------------------------------------------------------------------------
-def cc_type(kind):
+def cc_type(kind, shadow=()):
+    """`shadow` : les messages du groupe. Dans leur espace de noms, ils cachent la structure qui porte le même nom."""
     head, _, rest = kind.partition(":")
     if head in SCALAR_CC:
         return SCALAR_CC[head]
@@ -133,10 +134,10 @@ def cc_type(kind):
     if head == "raw":
         return "std::array<uint8_t, %s>" % rest
     if head == "list":
-        return "std::vector<%s>" % cc_type(rest.partition(":")[2])
+        return "std::vector<%s>" % cc_type(rest.partition(":")[2], shadow)
     if head == "opt":
-        return "std::optional<%s>" % cc_type(rest)
-    return "Value" if head == "value" else kind
+        return "std::optional<%s>" % cc_type(rest, shadow)
+    return "Value" if head == "value" else "net::" + kind if kind in shadow else kind
 
 
 def cc_default(kind, enums):
@@ -187,8 +188,8 @@ def cpp(c, source, bench=False):
         out.append("inline void put(Writer& w, %s v) { w.put(uint8_t(v)); }\n" % name)
         out.append("inline void get(Reader& r, %s& v) { uint8_t n = 0; r.get(n); if (n >= %d) r.fail(); else v = %s(n); }\n" % (name, len(items), name))
 
-    def record(name, fields, tag=None):
-        rows = "".join(" %s %s%s;" % (cc_type(k), n, cc_default(k, raw["enums"])) for n, k in fields)
+    def record(name, fields, tag=None, shadow=()):
+        rows = "".join(" %s %s%s;" % (cc_type(k, shadow), n, cc_default(k, raw["enums"])) for n, k in fields)
         head = " static constexpr uint8_t kTag = %d;" % tag if tag is not None else ""
         out.append("\nstruct %s {%s%s };\n" % (name, head, rows))
         unused = "" if fields else "[[maybe_unused]] "
@@ -199,8 +200,9 @@ def cpp(c, source, bench=False):
         record(name, fields)
     for group, row in raw["groups"].items():
         out.append("\n// %s\nnamespace %s {\n" % (row["notes"], group))
+        names = {camel(m) for m in row["messages"]}
         for tag, (m, fields) in enumerate(row["messages"].items()):
-            record(camel(m), fields, tag)
+            record(camel(m), fields, tag, names)
         out.append("\n// Lit un message entier et appelle `h` avec son type. Rend false si un seul octet ne va pas.\n")
         out.append("template <class H> bool decode(std::string_view bytes, H&& h) {\n    Reader r(bytes);\n    uint8_t tag = 0;\n    r.get(tag);\n    if (!r.ok) return false;\n    switch (tag) {\n")
         for m in row["messages"]:

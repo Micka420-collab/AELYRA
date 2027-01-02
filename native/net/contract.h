@@ -373,11 +373,11 @@ struct Close { static constexpr uint8_t kTag = 3; uint64_t scene = 0; };
 inline void put(Writer& w, const Close& m) { w.put(m.scene); }
 inline void get(Reader& r, Close& m) { r.get(m.scene); }
 
-struct Expect { static constexpr uint8_t kTag = 4; std::string who; std::array<uint8_t, 16> owner = {}; Hero hero; uint64_t epoch = 0; uint64_t scene = 0; std::array<uint8_t, 16> deed = {}; std::array<uint8_t, 16> ticket = {}; std::array<uint8_t, 32> key = {}; uint32_t lives_ms = 0; std::string door; Bonds ties; Dossier dossier; };
+struct Expect { static constexpr uint8_t kTag = 4; std::string who; std::array<uint8_t, 16> owner = {}; net::Hero hero; uint64_t epoch = 0; uint64_t scene = 0; std::array<uint8_t, 16> deed = {}; std::array<uint8_t, 16> ticket = {}; std::array<uint8_t, 32> key = {}; uint32_t lives_ms = 0; std::string door; Bonds ties; Dossier dossier; };
 inline void put(Writer& w, const Expect& m) { w.text(m.who, 24); w.raw(m.owner); put(w, m.hero); w.put(m.epoch); w.put(m.scene); w.raw(m.deed); w.raw(m.ticket); w.raw(m.key); w.put(m.lives_ms); w.text(m.door, 32); put(w, m.ties); put(w, m.dossier); }
 inline void get(Reader& r, Expect& m) { r.text(m.who, 24); r.raw(m.owner); get(r, m.hero); r.get(m.epoch); r.get(m.scene); r.raw(m.deed); r.raw(m.ticket); r.raw(m.key); r.get(m.lives_ms); r.text(m.door, 32); get(r, m.ties); get(r, m.dossier); }
 
-struct Hero { static constexpr uint8_t kTag = 5; std::string who; Hero hero; };
+struct Hero { static constexpr uint8_t kTag = 5; std::string who; net::Hero hero; };
 inline void put(Writer& w, const Hero& m) { w.text(m.who, 24); put(w, m.hero); }
 inline void get(Reader& r, Hero& m) { r.text(m.who, 24); get(r, m.hero); }
 
@@ -464,7 +464,7 @@ struct Did { static constexpr uint8_t kTag = 2; uint64_t n = 0; bool ok = false;
 inline void put(Writer& w, const Did& m) { w.put(m.n); w.put(m.ok); w.put(m.result); w.text(m.why, 240); }
 inline void get(Reader& r, Did& m) { r.get(m.n); r.get(m.ok); r.get(m.result); r.text(m.why, 240); }
 
-struct Hero { static constexpr uint8_t kTag = 3; std::string who; std::string account; Hero hero; };
+struct Hero { static constexpr uint8_t kTag = 3; std::string who; std::string account; net::Hero hero; };
 inline void put(Writer& w, const Hero& m) { w.text(m.who, 24); w.text(m.account, 64); put(w, m.hero); }
 inline void get(Reader& r, Hero& m) { r.text(m.who, 24); r.text(m.account, 64); get(r, m.hero); }
 
