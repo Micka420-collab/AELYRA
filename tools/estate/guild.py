@@ -277,6 +277,8 @@ class Guilds:
         if gid is None or counts[gid] <= len(members) * self.r["trophy_min_share"]:
             self.recorded[encounter] = None
             return None
+        if self.estates:                           # chaque victoire compte pour qui y était, pas seulement la première
+            self.estates.keepsakes.won(members, boss)
         g, old = self.guilds[gid], self.guilds[gid].victories.get(boss)
         row = old or {"first": self.w.now, "party": tuple(members), "count": 0, "best_s": seconds}
         g.victories[boss] = {**row, "count": row["count"] + 1, "best_s": min(row["best_s"], seconds)}

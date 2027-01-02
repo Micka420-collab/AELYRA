@@ -21,7 +21,12 @@ class Estate:
         self.rooms = {}             # pièce -> {"walls", "floors", "layout"}
         # Ce que la maison garde, tenu par Keepsakes : nom, emménagement, souvenirs exposés, livre d'or, encoches et journal.
         self.name, self.at, self.shown, self.book, self.notches = None, now, {}, (), ()
-        self.journal = (("settled", now, None, None),)
+        self.journal, self.firsts = (("settled", now, None, None),), ()      # firsts : premières fois déjà passées, même effacées du journal
+
+
+def angle(yaw):
+    """Entre 0 et 360, au millième. Un angle déjà normalisé revient identique : l'écran renvoie ceux qu'il a lus."""
+    return round(yaw % 360, 3) % 360
 
 
 def corners(x, z, w, d, yaw):
@@ -71,6 +76,7 @@ class Estates:
         self.w, self.guilds, self.herd, self.cities, self.r = world, guilds, herd, cities, world.rules.estate
         self.owned = {}
         self.keepsakes = None                      # posé par Keepsakes
+        self.blocked = lambda a, b: False          # posé par Game : l'une de ces deux personnes a bloqué l'autre
         guilds.estates = herd.estates = self
 
     # -- droits ---------------------------------------------------------------
@@ -85,11 +91,17 @@ class Estates:
         return e
 
     def can_enter(self, who, eid):
-        """Décidé par le serveur à la porte, selon le choix du propriétaire."""
+        """Décidé par le serveur à la porte, selon le choix du propriétaire.
+
+        Un blocage ferme la porte, dans un sens comme dans l'autre : lire, signer et graver passent tous par ici, donc rien ne le trahit."""
         e = self.owned.get(eid)
         if e is None:
             return False
-        if self.may(who, e, "enter") or e.access == "public":
+        if self.may(who, e, "enter"):
+            return True
+        if any(self.blocked(who, k) for k in self._keepers(e)):
+            return False
+        if e.access == "public":
             return True
         if e.access == "friends":
             return who in e.friends
@@ -97,6 +109,13 @@ class Estates:
             gid = self.guilds.of.get(who)
             return gid is not None and gid == (e.owner[2:] if e.owner.startswith("g:") else self.guilds.of.get(e.owner))
         return False
+
+    def _keepers(self, e):
+        """Qui tient la porte : le propriétaire ou, pour une guilde, les personnes qui bâtissent."""
+        if not e.owner.startswith("g:"):
+            return (e.owner,)
+        gid = e.owner[2:]
+        return [p for p in self.guilds.guilds[gid].ranks if self.guilds.allowed(p, "build", gid)]
 
     def set_access(self, actor, eid, access):
         need(access in self.r["access"], "Choix inconnu")
@@ -224,7 +243,7 @@ class Estates:
         for row in layout:
             need(type(row) in (list, tuple) and len(row) == 4 and type(row[0]) is str and
                  all(type(v) in (int, float) and abs(v) <= 1000 for v in row[1:]), "Aménagement illisible")
-            item_id, x, z, yaw = row[0], *(round(float(v), 3) for v in row[1:])
+            item_id, x, z, yaw = row[0], *(round(float(v), 3) for v in row[1:3]), angle(float(row[3]))
             piece = self.w.rules.furniture.get(item_id)
             need(piece is not None, "Ce n’est pas un meuble")
             name, box = self.w.rules.items[item_id]["name"], corners(x, z, piece["w"], piece["d"], yaw)
@@ -233,7 +252,7 @@ class Estates:
             need(not any(overlap(box, other) for other in layer), name + " touche un autre meuble")
             need(piece["rug"] or not overlap(box, doorway), name + " bloque la porte")
             layer.append(box)
-            out.append((item_id, x, z, yaw % 360))
+            out.append((item_id, x, z, yaw))
         need(way_in(half_w, half_d, door, solid), "On ne pourrait plus entrer dans la pièce")
         return tuple(out)
 

@@ -106,16 +106,16 @@ class Game:
         self.wardrobe = Wardrobe(self.world, self.herd)
         self.trails = Trails(self.world, self.herd, secret)
         self.voice = Voice(self.world, self.truces)
-        self.keepsakes = Keepsakes(self.world, self.estates, self.expeditions, self.trails, self.voice)
+        self.keepsakes = Keepsakes(self.world, self.estates, self.expeditions, self.trails)
         self.bank = Bank(self.world, self.guilds, self.cities)
         self.market.bank, self.bank.market = self.bank, self.market
         # Un seul branchement donne le compte d'un personnage : celui des pistes. Tout ce qui se limite par personne passe par lui.
         account = lambda who: self.trails.account(who)
-        for part in (self.tides, self.works, self.voice):
+        for part in (self.tides, self.works, self.voice, self.keepsakes):
             part.account = account
         self.bank.account_of = account
         self.tides.busy = self.cities.busy = lambda who: who in self.expeditions.inside
-        self.bank.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
+        self.bank.blocked = self.estates.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
 
     def _crossed(self, who, zone_id):
         self.expeditions.moved(who, zone_id)

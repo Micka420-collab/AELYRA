@@ -9,6 +9,7 @@ from tests.estate.test_rarity import REF, Rare
 from tools.combat.bots import make
 from tools.estate import check
 from tools.estate.game import COMMANDS
+from tools.estate.housing import angle
 from tools.estate.keepsakes import CLOSED, carry, fits
 from tools.estate.world import Refused, Rules
 
@@ -116,6 +117,20 @@ class ProofTest(Home):
         self.assertEqual([self.k.proofs(who) for who in (A, B, C)], [both, both, both[1:]])
         self.assertEqual(self.k.facts(C)["boss:" + BOSS], at)
 
+    def test_every_victory_counts_for_those_who_were_there(self):
+        """Le relevé de la guilde ne garde que le premier groupe ; qui gagne plus tard a aussi sa preuve, à son heure."""
+        gid = self.guild(B, C)
+        self.assertEqual(self.win("r1", BOSS, A, C), gid)
+        self.w.advance(5)
+        self.assertEqual(self.win("r2", BOSS, A, B), gid)
+        row = self.g.guilds.guilds[gid].victories[BOSS]
+        self.assertEqual((row["count"], row["party"]), (2, (A, C)))
+        proof = "boss:" + BOSS
+        self.assertEqual([self.k.facts(who) for who in (A, B, C)], [{proof: 0.0}, {proof: 5.0}, {proof: 0.0}])
+        self.do(B, "home.show", self.house(B), "main", [["wall", 0, proof]])
+        self.assertIsNone(self.win("r3", OTHER_BOSS, B, "c:dan", "c:eve"), "sans majorité, aucune guilde n’a gagné")
+        self.assertNotIn("boss:" + OTHER_BOSS, self.k.proofs(B))
+
     def test_a_species_stays_known_after_the_animal_has_gone(self):
         a = self.animal(A, "fold_hare")
         self.assertEqual(self.k.proofs(A), ["family:fold_hare"])
@@ -146,7 +161,7 @@ class ProofTest(Home):
     def test_a_reference_out_of_the_data_is_never_given(self):
         self.g.truces.enter(A, "amber_paths")
         self.x.cleared[A] = frozenset({"dg_disparu", "dg_underways"})
-        self.k.noted[A].update({"zone:nulle_part": 1.0, "family:licorne": 1.0, "secret:x": 1.0, "zone": 1.0})                    # des données qui ont changé depuis
+        self.k.noted[A].update({"zone:nulle_part": 1.0, "family:licorne": 1.0, "boss:fantome": 1.0, "secret:x": 1.0, "zone": 1.0})                    # des données qui ont changé depuis
         gid = self.guild()
         self.g.guilds.guilds[gid].victories["fantome"] = {"first": 1.0, "party": (A,), "count": 1, "best_s": 9}
         self.assertEqual(self.k.proofs(A), ["dungeon:dg_underways", "zone:amber_paths"])
@@ -228,6 +243,30 @@ class ShowTest(Home):
             with self.assertRaises(Refused):
                 self.w.apply(self.k.show, A, self.e, "main", [row])
 
+    def test_a_bad_request_is_refused_before_any_proof_is_read(self):
+        """Un refus n'est pas compté dans les demandes du jour : il doit rester bon marché."""
+        def read(who):
+            raise AssertionError("les preuves ne devaient pas être lues")
+        self.k.facts = read
+        for rows, text in ((["x"], "illisible"), ([["wall", 0]], "illisible"), ([["toit", 0, self.small[0]]], "cet endroit"), ([["wall", 9, self.small[0]]], "cet endroit"),
+                           ([["wall", 0, self.small[0]], ["wall", 0, self.small[1]]], "même place"), ([["wall", 0, self.small[0]], "x"], "illisible")):
+            self.no(A, "home.show", self.e, "main", rows, text=text)
+        self.do(A, "home.show", self.e, "main", [])            # tout décrocher ne demande aucune preuve
+
+    def test_proofs_never_walk_through_other_peoples_records(self):
+        class Sealed(dict):
+            def _walk(self, *_):
+                raise AssertionError("parcours de toutes les lignes")
+            __iter__ = keys = values = items = _walk
+        want, uid = self.k.proofs(A), "unique_old_tide"
+        self.g.guilds.guilds = Sealed(self.g.guilds.guilds)
+        self.g.trails.entrants[uid] = Sealed({A: A, B: B})
+        self.assertEqual(self.k.proofs(A), sorted([*want, "trail:" + uid]))
+        self.assertNotIn("trail:" + uid, self.k.proofs(C))
+        self.do(A, "home.show", self.e, "main", [["wall", 0, self.big], ["wall", 1, "trail:" + uid]])
+        with self.assertRaises(Refused):
+            self.do(A, "home.show", self.e, "main", [["wall", 0, "x"]])
+
     def test_furniture_carries_what_it_can(self):
         self.give(A, "trophy_plinth", "salt_bookcase", "table_coral", "astral_chair")
         self.do(A, "estate.furnish", self.e, "main", [["astral_chair", 3, 3, 0], ["trophy_plinth", 0, 0, 0], ["salt_bookcase", -3, 3, 0], ["table_coral", -3, 0, 0]])
@@ -277,6 +316,31 @@ class ShowTest(Home):
         self.assertEqual(self.rows(self.e), [("wall", 0, s[0])])
         self.assertIn("boss:" + BOSS, self.k.proofs(A))
 
+    def test_furniture_sent_back_as_read_has_not_moved(self):
+        """L'écran renvoie les angles lus au serveur : ils doivent être reconnus, même quand l'angle demandé était négatif."""
+        self.give(A, ("trophy_plinth", 2))
+        for yaw in (-32.09, -127.98, 30, -.0004):
+            self.do(A, "estate.furnish", self.e, "main", [["trophy_plinth", -2, 1, yaw], ["trophy_plinth", 2, 1, yaw]])
+            self.do(A, "home.show", self.e, "main", [[0, 0, self.small[0]], [1, 0, self.small[1]]])
+            layout = json.loads(json.dumps(self.at(self.e).rooms["main"]["layout"]))
+            self.do(A, "estate.furnish", self.e, "main", layout[::-1])
+            self.assertEqual(self.rows(self.e), [(1, 0, self.small[0]), (0, 0, self.small[1])], yaw)
+            self.assertEqual([list(row) for row in self.at(self.e).rooms["main"]["layout"]], layout[::-1])
+            self.do(A, "estate.furnish", self.e, "main", layout[1:])
+            self.assertEqual(self.rows(self.e), [(0, 0, self.small[1])], yaw)
+
+    def test_nudging_every_plinth_moves_no_trophy(self):
+        self.give(A, ("trophy_plinth", 3))
+        plinths = lambda *xs: self.do(A, "estate.furnish", self.e, "main", [["trophy_plinth", x, 1, 0] for x in xs])
+        plinths(-2, 2)
+        self.do(A, "home.show", self.e, "main", [[1, 0, self.big]])
+        plinths(-1.9, 2.1)
+        self.assertEqual(self.rows(self.e), [(1, 0, self.big)], "le trophée reste sur le socle de droite")
+        plinths(-2, 0, 2)
+        self.assertEqual(self.rows(self.e), [(1, 0, self.big)], "un socle de plus ne change rien")
+        plinths(2.1)
+        self.assertEqual(self.rows(self.e), [(0, 0, self.big)], "un seul socle reste : il prend le trophée, pas le vide")
+
     def test_a_failed_furnishing_moves_nothing(self):
         self.give(A, "trophy_plinth")
         self.do(A, "estate.furnish", self.e, "main", [["trophy_plinth", 0, 0, 0]])
@@ -294,12 +358,22 @@ class CarryTest(unittest.TestCase):
     def test_fits(self):
         self.assertEqual([(h, s) for h in ("small", "large", "map") for s in ("small", "large", "map") if fits(h, s)], [("small", "small"), ("large", "small"), ("large", "large"), ("map", "map")])
 
+    def test_an_angle_read_back_is_the_same_angle(self):
+        for n in range(-180000, 360001, 7):
+            one = angle(n / 1000)
+            self.assertTrue(0 <= one < 360 and angle(one) == one and angle(one - 360) == one, n)
+
     def test_written_cases(self):
-        p, q, t = (("trophy_plinth", x, 0.0, 0.0) for x in (0.0, 1.0, 2.0))
+        p, q, t, u, v = (("trophy_plinth", x, 0.0, 0.0) for x in (0.0, 1.0, 2.0, 3.0, 4.0))
         case = ("salt_bookcase", 0.0, 3.0, 0.0)
         for old, new, rows, want in (
                 ((p, q), (q, p), ((0, 0, "a"), (1, 0, "b")), ((1, 0, "a"), (0, 0, "b"))),                          # même place, autre rang
+                ((p, q), (t, u), ((1, 0, "b"),), ((1, 0, "b"),)),                                                   # tout bouge, même nombre : le premier va au premier, même vide
+                ((p, q), (t, u, v), ((1, 0, "b"),), ((1, 0, "b"),)),
+                ((p, q, t), (q, u, v), ((2, 0, "c"),), ((2, 0, "c"),)),                                              # q n'a pas bougé ; p vide va à u, t à v
                 ((p, q), (t,), ((1, 0, "b"),), ((0, 0, "b"),)),                                                     # le socle vide ne prend pas la place du plein
+                ((p, q, t), (u, v), ((1, 0, "b"), (2, 0, "c")), ((0, 0, "b"), (1, 0, "c"))),                        # un de moins : le vide s'efface, l'ordre reste
+                ((p, q, t), (u, v), ((2, 0, "c"),), ((1, 0, "c"),)),                                                # un de moins, deux vides : un seul s'efface
                 ((p, q), (t,), ((0, 0, "a"), (1, 0, "b")), ((0, 0, "a"),)),                                         # deux pour un : le premier passe
                 ((p, q), (q,), ((0, 0, "a"),), ()),                                                                 # q n'a pas bougé : il reste vide
                 ((p,), (case,), ((0, 0, "a"), ("wall", 1, "b")), (("wall", 1, "b"),)),                              # un autre meuble ne reprend rien
@@ -343,6 +417,15 @@ class CarryTest(unittest.TestCase):
                 if type(row[0]) is int and count(new, old[row[0]][0]) >= count(old, old[row[0]][0]):
                     self.assertIn(row[2], names, "rien ne se perd si le nombre de supports ne baisse pas")
             dropped += len(rows) - len(out)
+            free = lambda here, there: [i for i, row in enumerate(here) if row not in there]
+            for item in SUPPORTS:
+                olds, news = ([i for i in free(*pair) if pair[0][i][0] == item] for pair in ((old, new), (new, old)))
+                went = {was[name][0]: place for place, _, name, _ in out if type(place) is int and was[name][0] in olds}
+                self.assertEqual([went[i] for i in sorted(went)], sorted(went.values()), "les meubles déplacés gardent leur ordre")
+                if len(news) >= len(olds):
+                    self.assertEqual(went, {i: j for i, j in zip(olds, news) if i in went}, "le premier va au premier, le deuxième au deuxième")
+                else:
+                    self.assertEqual(len(went), min(len(news), len({r[0] for r in rows} & set(olds))), "aucun meuble vide tant qu'une charge attend")
         self.assertGreater(min(moved, stayed, dropped), 1000, "l'essai doit voir les trois cas")
 
 
@@ -419,6 +502,7 @@ class GuildHomeTest(Home):
     def test_leaving_the_guild_takes_ones_memories_along(self):
         self.win("r1", BOSS, A, B, C)
         for how in ("leave", "kick"):
+            self.e = self.e if how == "leave" else self.house(plot=GUILD_HQ)
             rows = [["wall", 0, "zone:seed_fold"], ["map", 0, MAP]]
             self.do(C, "home.show", self.e, "main", rows)
             self.do(B, "home.show", self.e, "main", [*rows, ["wall", 1, "zone:star_ridge"], ["wall", 2, "boss:" + BOSS]])
@@ -432,6 +516,9 @@ class GuildHomeTest(Home):
             self.do(C, "home.erase", self.e, C)                # la porte est fermée, mais son nom reste à lui
             self.no(C, "home.erase", self.e, C, text="rien à effacer")
             self.do(B, "home.show", self.e, "main", [])
+            self.w.advance(10)
+            self.do(B, "home.show", self.e, "main", [["wall", 1, "zone:star_ridge"]])
+            self.assertNotIn("shown", [m[0] for m in self.at(self.e).journal], "le prêt suivant n’est pas le premier")
             self.do(A, "guild.invite", C)
             self.do(C, "guild.accept", self.gid)
             self.do(A, "guild.promote", C, "member")
@@ -450,8 +537,19 @@ class GuildHomeTest(Home):
         self.do(visitor, "home.sign", self.e, SIGNS[0])
         self.do(C, "voice.block", visitor, True)               # un simple membre ne ferme pas le livre de tous
         self.do(visitor, "home.sign", self.e, SIGNS[1])
+        self.assertEqual(self.k.showcase(visitor, self.e)["owner"], "g:" + self.gid)
         self.do(B, "voice.block", visitor, True)
         self.no(visitor, "home.sign", self.e, SIGNS[2], text=CLOSED)
+        self.closed(visitor, self.e)
+        self.do(B, "voice.block", A, True)                     # entre gens de la maison, un blocage ne ferme rien
+        self.do(A, "home.notch", self.e)
+        self.assertIsNotNone(self.k.showcase(A, self.e)["journal"])
+
+    def test_the_guild_book_is_not_signed_by_a_members_other_self(self):
+        self.do(A, "estate.access", self.e, "public")
+        self.g.trails.account = lambda who: {"c:dan": C}.get(who, who)
+        self.no("c:dan", "home.sign", self.e, SIGNS[0], text="chez toi")
+        self.do("c:eve", "home.sign", self.e, SIGNS[0])
 
 
 class VisitTest(Home):
@@ -507,7 +605,7 @@ class VisitTest(Home):
     def test_naming_the_house(self):
         self.do(A, "home.name", self.e, "Le Repos d’Ana")
         self.assertEqual(self.at(self.e).name, "Le Repos d’Ana")
-        for name in ("ab", "x" * 25, " Repos", "<b>Repos</b>", "Rep\u043es", "123", ""):
+        for name in ("ab", "x" * 25, " Repos", "<b>Repos</b>", "Rep\u043es", "123", "", "\u115f\u1160\u115f", "\u1160" * 24):
             self.no(A, "home.name", self.e, name)
         self.no(B, "home.name", self.e, "Chez Bo", text="droit")
         other = self.house(B, NOOK)
@@ -540,7 +638,52 @@ class VisitTest(Home):
         self.do(A, "voice.block", B, False)
         self.do(B, "home.sign", self.e, SIGNS[0])
         self.do(A, "estate.friend", self.e, C, True)
-        self.no(C, "home.notch", self.e, text="amis")
+        self.no(C, "home.notch", self.e, text=CLOSED)
+
+    def test_a_block_cannot_be_guessed(self):
+        """Maison ouverte à tous ou aux amis : une personne bloquée lit partout la réponse d'une maison privée, et rien ne se met plus à jour pour elle."""
+        def answers(who):
+            out = []
+            for act, args in ((self.k.sign, (who, self.e, SIGNS[0])), (self.k.notch, (who, self.e)), (self.k.showcase, (who, self.e))):
+                with self.assertRaises(Refused) as caught:
+                    self.w.apply(act, *args)
+                out.append(str(caught.exception))
+            return out, self.g.estates.can_enter(who, self.e)
+        self.do(A, "home.show", self.e, "main", [["map", 0, MAP]])
+        self.do(A, "estate.friend", self.e, B, True)
+        private = answers(B)
+        self.assertEqual(private, ([CLOSED] * 3, False))
+        for access in ("friends", "public"):
+            self.do(A, "estate.access", self.e, access)
+            self.assertIn("amber_paths", self.k.showcase(B, self.e)["map"]["zones"])
+            for one, other in ((A, B), (B, A)):
+                self.do(one, "voice.block", other, True)
+                self.assertEqual(answers(B), private)
+                self.assertEqual(self.k.showcase(A, self.e)["owner"], A)
+                self.do(one, "voice.block", other, False)
+            self.assertTrue(self.g.estates.can_enter(B, self.e))
+        self.do(B, "home.sign", self.e, SIGNS[0])
+        self.do(A, "voice.block", B, True)
+        self.do(B, "home.erase", self.e, B)                    # son nom reste à lui
+
+    def test_one_person_signs_once_whatever_the_character(self):
+        """Trente personnages d'un même compte ne chassent pas les vraies signatures."""
+        others = ["c:bo%d" % n for n in range(DATA["guestbook"]["max"])]
+        mine = ["c:ana%d" % n for n in range(DATA["growth"]["lively_from"])]
+        self.g.trails.account = lambda who: {**dict.fromkeys(others, B), **dict.fromkeys(mine, A)}.get(who, who)
+        self.do(A, "estate.access", self.e, "public")
+        for who in mine:
+            self.no(who, "home.sign", self.e, SIGNS[0], text="chez toi")
+        self.assertEqual(self.k.growth(self.e), 0)
+        self.do(C, "home.sign", self.e, SIGNS[1])
+        self.do(B, "home.sign", self.e, SIGNS[0])
+        for who in others:
+            self.no(who, "home.sign", self.e, SIGNS[2], text="Un autre de tes personnages")
+        self.do(B, "home.sign", self.e, SIGNS[3])              # le même personnage change toujours son signe
+        self.assertEqual([row[:2] for row in self.at(self.e).book], [(C, SIGNS[1]), (B, SIGNS[3])])
+        self.do(B, "home.erase", self.e, B)
+        self.do(others[0], "home.sign", self.e, SIGNS[2])
+        self.assertNotIn("compte", repr(vars(self.at(self.e))))
 
     def test_erasing_a_name(self):
         self.do(A, "estate.access", self.e, "public")
@@ -567,6 +710,16 @@ class VisitTest(Home):
         self.do(B, "home.erase", self.e, B)
         self.do("c:dan", "home.sign", self.e, SIGNS[0])
         self.assertEqual([m[0] for m in self.at(self.e).journal], ["settled"], "la première signature a été effacée, la troisième n’en prend pas la place")
+
+    def test_an_empty_book_does_not_make_a_new_first_signature(self):
+        self.do(A, "estate.access", self.e, "public")
+        self.do(B, "home.sign", self.e, SIGNS[0])
+        self.do(A, "home.erase", self.e, B)
+        self.assertEqual(self.at(self.e).book, ())
+        self.w.advance(240)
+        self.do(C, "home.sign", self.e, SIGNS[1])
+        self.assertEqual([m["kind"] for m in self.k.journal(self.e)], ["settled"])
+        self.assertNotIn(B, repr(vars(self.at(self.e))), "rien ne garde le nom effacé")
 
     def test_notches_tell_who_grew_up_here(self):
         self.no(B, "home.notch", self.e, text=CLOSED)
