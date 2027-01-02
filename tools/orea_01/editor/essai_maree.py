@@ -20,6 +20,10 @@ def run():
     path.parent.mkdir(exist_ok=True,parents=True)
     def report():
         path.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+    def anime(c):
+        """Le corps vit : boucle du lecteur de base, ou Blueprint de déplacement, que is_playing() ne voit pas."""
+        i=c.get_anim_instance()
+        return c.is_playing() or bool(i) and i.get_class().get_name().startswith('ABP_Astra_')
     def require(ok,label):
         if not ok:raise RuntimeError('Échec • '+label)
         result['contrôles'].append(label)
@@ -91,7 +95,7 @@ def run():
             elif op=='vent':
                 require(s.galerie.active=='Yin' and p.current_hp==9. and abs(s.base_speed-state['speed']*1.15)<.01,
                         'Voltebrise conserve les PV et gagne 15 % de vitesse')
-                require(s.galerie.actor.skeletal_mesh_component.is_playing() and not s.galerie.actor.get_editor_property('hidden'),
+                require(anime(s.galerie.actor.skeletal_mesh_component) and not s.galerie.actor.get_editor_property('hidden'),
                         'Animation de Voltebrise à la sortie du menu')
             elif op=='delai':
                 require(s.galerie.actions['X']==state['recharge'] and s.notice=='Technique en recharge',
@@ -146,9 +150,12 @@ def run():
                     u.Vector(v.x,v.y,v.z+85),'Pawn',False,[p],u.DrawDebugTrace.NONE,True)
                 require(h and h.to_tuple()[9].get_actor_label()=='Emprise_'+role,'Collision • '+role)
                 c=a.skeletal_mesh_component
-                require(c.is_playing() and c.get_num_lo_ds()>=4,'Animation et niveaux de détail • '+role)
+                require(anime(c) and c.get_num_lo_ds()>=4,'Animation et niveaux de détail • '+role)
             elif op=='rire':
-                require(s.guet.retour>s.now and s.guet.rire is not None,'Geste et composant sonore du garde')
+                h=s.guet.habitants
+                # Le rire passe par la boucle du lecteur de base, ou par un montage du Blueprint de déplacement.
+                rit=s.guet.retour>s.now or bool(h and 'Lame' in h.corps and h.corps['Lame'].instance.is_slot_active('DefaultSlot'))
+                require(rit and s.guet.rire is not None,'Geste et composant sonore du garde')
                 require(data['sac']['or']==105,'Solde inchangé après les dialogues')
             elif op=='banque':
                 require(not s.atelier.enabled and data['banque']['or']==105 and data['sac']['or']==0 and data['banque']['Sceau']==1,'Dépôt à la banque')
@@ -158,7 +165,7 @@ def run():
                 if s.guet.retour and s.now<s.guet.retour+1.:
                     state['step']-=1
                     return
-                require(not s.guet.retour and s.guet.pnj['Lame'][0].skeletal_mesh_component.is_playing(),'Retour à la garde')
+                require(not s.guet.retour and anime(s.guet.pnj['Lame'][0].skeletal_mesh_component),'Retour à la garde')
                 result['statut']='Réussi'
                 end()
         except Exception:

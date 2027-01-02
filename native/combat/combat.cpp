@@ -99,6 +99,7 @@ void Combat::withdraw(int uid) {
     gone->alive = gone->acting = gone->dashing = false;
     gone->statuses.clear();
     gone->echoes.clear();
+    gone->wounds.clear();
     gone->threat.clear();
     gone->shield = 0;
     gone->focus = 0;
@@ -119,6 +120,7 @@ bool Combat::release(int uid) {
         if (o->owner == uid || (o->acting && o->action.target == uid)) return false;
         for (auto& s : o->statuses) if (s.source == uid) return false;
         for (auto& r : o->echoes) if (r.uid == uid) return false;
+        for (auto& w : o->wounds) if (w.source == uid) return false;
     }
     for (auto& o : units) {
         o->threat.erase(uid);
@@ -363,6 +365,11 @@ Result Combat::begin(Unit& u, const std::string& id, int target_uid, const Vec* 
     } else {
         u.action = a;
         u.acting = true;
+        if (ab->ward > 0) {  // un rempart à briser avant la fin du geste
+            u.shield = u.hp_max * ab->ward;
+            u.shield_until = HUGE_VAL;
+            emit("ward", u.uid).amount = u.shield;
+        }
         Event& e = emit("cast", u.uid);
         e.id = id;
         e.amount = cast_s;
@@ -379,6 +386,7 @@ void Combat::spend(Unit& u, double cost) {
     if (cost != 0) { u.endurance -= cost; u.spent_at = now(); }
 }
 void Combat::cancel(Unit& u, bool lock) {
+    if (u.acting && u.action.ability->ward > 0) u.shield = 0;  // un rempart tombe avec le geste qu'il couvrait
     if (u.acting && lock) {
         double wait = std::max(c_.interrupt_lock, u.role != Role::Player ? u.action.ability->cooldown : 0.0);
         double& cd = u.cooldowns[u.action.ability->id];
@@ -404,6 +412,17 @@ std::vector<Unit*> Combat::reach(Unit& u, const Action& a) {
             if (target && target->alive && gap(u, *target) - target->stats.radius <= ab.range + slack) hit.push_back(target);
             return hit;
         }
+        case Shape::Farthest:  // la personne la plus loin du boss, donc rarement celle qui le retient
+            for (Unit* f : foes(u))
+                if (f->role == Role::Player && (hit.empty() || gap(u, *f) > gap(u, *hit[0]))) hit.assign(1, f);
+            return hit;
+        case Shape::Brunt:
+            if (target && target->alive) hit.push_back(target);
+            return hit;
+        case Shape::Share:
+            if (target && target->alive)
+                for (Unit* f : foes(u)) if (f->role == Role::Player && gap(*target, *f) <= ab.radius) hit.push_back(f);
+            return hit;
         default: break;
     }
     for (Unit* f : foes(u)) {
@@ -453,6 +472,13 @@ void Combat::resolve(Unit& u, const Action& a) {
             boost += u.value(St::Empower);
             u.clear(St::Empower);
         }
+        if (ab.shape == Shape::Share && !targets.empty()) {
+            // Le coup vaut `power` par personne debout : tous réunis, chacun en prend sa part ; seul, on prend tout.
+            int people = 0;
+            for (Unit* f : foes(u)) people += f->role == Role::Player;
+            boost *= double(std::max(1, people)) / double(targets.size());
+        }
+        if (ab.ward > 0) u.shield = 0;
         for (Unit* t : targets) {
             double amount = 0;
             bool landed = strike(u, *t, ab, boost, amount);
@@ -521,7 +547,7 @@ void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector
             }
             break;
         }
-        case Fx::Interrupt: case Fx::Knockback: break;  // traités au contact
+        case Fx::Interrupt: case Fx::Knockback: case Fx::Wound: break;  // traités au contact
     }
 }
 
@@ -550,8 +576,9 @@ void Combat::summon(Unit& u, const Effect& e) {
 }
 
 bool Combat::strike(Unit& u, Unit& t, const Ability& ab, double boost, double& amount) {
-    bool unavoidable = ab.shape == Shape::Everyone;
-    if (!unavoidable && (t.has(St::Invulnerable) || (t.has(St::Airborne) && ab.ground))) {
+    // Un coup d'équipe ne s'esquive pas ; un coup de rempart se pare.
+    bool unavoidable = ab.shape == Shape::Everyone || ab.shape == Shape::Share || ab.shape == Shape::Farthest;
+    if (!unavoidable && ab.shape != Shape::Brunt && (t.has(St::Invulnerable) || (t.has(St::Airborne) && ab.ground))) {
         emit("evade", t.uid).by = u.uid;
         return false;
     }
@@ -572,6 +599,7 @@ bool Combat::strike(Unit& u, Unit& t, const Ability& ab, double boost, double& a
             soften = 1 - guard->value;
         }
     }
+    if (ab.shape == Shape::Brunt && t.stats.sturdy) soften *= ab.hold;
     if (ab.power == 0) return true;
     amount = damage(u, t, u.power * ab.power / 100 * boost * soften, ab.affinity, false, ab.id);
     add_poise(t, ab.poise);
@@ -637,6 +665,11 @@ void Combat::on_hit(Unit& u, Unit& t, const Ability& ab) {
     for (auto& e : ab.effects) {
         if (e.type == Fx::Status && e.on == On::Hit) {
             add_status(u, t, e.status, e.value, e.duration);
+        } else if (e.type == Fx::Wound) {
+            t.wounds.push_back({now() + e.duration, e.value, u.power * e.pct / 100, u.uid});
+            Event& ev = emit("wound", t.uid);
+            ev.by = u.uid;
+            ev.amount = e.duration;
         } else if (e.type == Fx::Interrupt) {
             if (t.acting && (t.role == Role::Player || t.action.ability->interruptible)) {
                 std::string id = t.action.ability->id;
@@ -726,6 +759,11 @@ double Combat::damage(Unit& u, Unit& t, double raw, const std::string& affinity,
     if (t.shield > 0 && t.shield_until > now()) {
         absorbed = std::min(t.shield, amount);
         t.shield -= absorbed;
+        if (t.shield <= 1e-9 && t.acting && t.action.ability->ward > 0) {
+            emit("ward_broken", t.uid).by = u.uid;
+            cancel(t, true);
+            add_poise(t, t.stats.poise_max);
+        }
     }
     double lost = std::min(t.hp, amount - absorbed);
     t.hp -= lost;
@@ -821,6 +859,7 @@ void Combat::die(Unit& t, Unit* killer) {
     t.hp = 0;
     t.acting = t.dashing = false;
     t.statuses.clear();
+    t.wounds.clear();
     t.shield = 0;
     if (t.role == Role::Creature) corpses_.push_back({t.x, t.y, now()});
     for (auto& o : units) o->threat.erase(t.uid);
@@ -917,7 +956,7 @@ void Combat::think(Unit& u) {
     for (auto& ab : u.stats.abilities) {
         double limit = ab.shape == Shape::Around ? ab.radius : ab.range;
         if (ab.priority == 1) basic = limit;
-        if (ready(u, ab.id)) continue;
+        if (ready(u, ab.id) || (ab.team_min && ab.team_min > party(u))) continue;
         Unit* goal = target;
         if (ab.shape == Shape::Ally) {
             goal = nullptr;
@@ -978,6 +1017,24 @@ void Combat::separate() {
             if (!a.stats.boss && !a.driven) { a.x -= v.first * push; a.y -= v.second * push; }
             if (!b.stats.boss && !b.driven) { b.x += v.first * push; b.y += v.second * push; }
         }
+    }
+}
+
+int Combat::party(const Unit& u) const {
+    int n = 0;
+    for (auto& o : units) n += o->role == Role::Player && o->team != u.team && !o->gone;
+    return n;
+}
+
+void Combat::mend(Unit& u) {
+    for (size_t i = 0; i < u.wounds.size();) {
+        Unit::Wound w = u.wounds[i];
+        bool sewn = u.hp >= w.close_at * u.hp_max - 1e-9;
+        if (!sewn && now() < w.until - 1e-9) { ++i; continue; }
+        u.wounds.erase(u.wounds.begin() + long(i));
+        if (sewn) { emit("sewn", u.uid); continue; }
+        damage(*find(w.source), u, w.raw, "", true, "wound");
+        if (!u.alive) return;
     }
 }
 
@@ -1050,6 +1107,7 @@ void Combat::step() {
         if (u.alive) advance(u);
         if (u.alive) upkeep(u);
         if (u.alive) canon(u);
+        if (u.alive && !u.wounds.empty()) mend(u);
     }
     separate();
     tick_zones();

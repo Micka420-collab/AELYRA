@@ -1,8 +1,8 @@
 // Essai de l'inventaire : équiper, retirer, manger et réparer, avec les raisons de refus de tools/combat et tools/estate.
 export default {
   ecran: "Inventaire", nom: "Inventaire", touche: "KeyI",
-  pages: [["Tenue", 112], ["Sac", 424], ["Fiche", 1056]],
-  suite: nom => /^(Case|Tenue)_\d+$/.test(nom) ? 2 : -1,
+  pages: [["Tenue", 112], ["Sac", 432], ["Sac 2", 616], ["Fiche", 1040]],
+  suite: nom => /^(Case|Tenue)_\d+$/.test(nom) ? 3 : -1,
   aide: "Le sac vient d’une partie d’essai ; équiper, manger et réparer suivent les règles du jeu.",
 
   demarrer(jeu, donnees) {
@@ -42,6 +42,7 @@ export default {
       const [id] = args, i = objet(id), change = i.slot === "weapon" && i.class !== this.d.heros.classe;
       if (!sac[id]) return `Il manque : ${i.name}`;
       if (!i.slot) return `Emplacement invalide : ${id}`;
+      if (tenue[i.slot] === id) return "Cette pièce est déjà portée";
       if (i.class && i.class !== this.d.heros.classe && !change) return "Cette pièce appartient à une autre classe";
       if (i.min_level > this.d.heros.niveau) return `Niveau insuffisant pour ${i.name}`;
       if (tenue[i.slot]) rendre(i.slot);

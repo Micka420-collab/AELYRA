@@ -240,27 +240,54 @@ def disque(x, z, cx, cz, r):
     return np.hypot(x - cx, z - cz) - r
 
 
-def strate_plaque(p, dec, ep, petit):
-    """WPN-002 : une plaque minérale en croissant, mince au tranchant, feuilletée sur le plat."""
-    x, y, z = p[..., 0] - .012 * petit, p[..., 1] - dec, p[..., 2] + .03 * petit
-    k = 1 - .13 * petit
-    d = disque(x, z, -.06, .77, .385 * k)
-    d = np.maximum(d, -disque(x, z, .10, 1.135, .185 + .03 * petit))
-    d = np.maximum(d, -disque(x, z, .075, .425, .170 + .03 * petit))
-    d = np.maximum(d, np.maximum(-x - .035, np.abs(z - .77) - .345 * k))
-    d = d + .012 * np.sin(z * 41 + petit * 2) * np.sin(z * 17) * np.clip(x / .3, 0, 1)
-    demi = np.interp(-d, [0, .015, .10, .20], [.0006, .0050, ep * .8, ep])
-    plat = np.abs(y) - demi + rainures(z + .55 * x + .1 * np.sin(x * 13), .052, .0045, .004)
-    return np.maximum(d, plat)
+def strate_silhouette(x, z):
+    """Contour de la hache, vue de côté : un grand croissant d'ardoise, corne haute aiguë, barbe longue, et trois éclats partis du bord."""
+    d = disque(x, z, -.045, .765, .375)
+    d = np.maximum(d, -disque(x, z, .105, 1.150, .205))
+    d = np.maximum(d, -disque(x, z, .095, .395, .185))
+    d = np.maximum(d, np.maximum(-x - .032, np.abs(z - .77) - .062 - .95 * np.clip(x + .03, 0, .4) ** .8))
+    for cx, cz, r in ((.330, .868, .017), (.343, .705, .011), (.298, .600, .013)):  # ébréchures : la pierre a servi
+        d = np.maximum(d, -disque(x, z, cx, cz, r))
+    return d
+
+
+def strate_terrasse(x, z):
+    """Distance au tranchant, déformée : le bord de chaque couche est une cassure, pas un arc."""
+    a = np.arctan2(z - .765, x + .045)
+    return .375 - np.hypot(x + .045, z - .765) + .0070 * np.sin(a * 11 + .6) + .0045 * np.sin(a * 27 + 2) + .0026 * np.sin(a * 63)
+
+
+MARCHES = ((.030, .0050), (.062, .0092), (.104, .0136), (.158, .0182), (.215, .0230))  # à partir d'où, et demi-épaisseur : cinq couches
 
 
 def strate_lame(p):
-    return np.minimum(strate_plaque(p, -.0125, .0105, 0), strate_plaque(p, .0125, .0105, 1))
+    """Le tranchant : un biseau poli, seule partie brillante."""
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    e = .375 - np.hypot(x + .045, z - .765)
+    return np.maximum(np.maximum(strate_silhouette(x, z), e - .040), np.abs(y) - np.interp(e, [0, .010, .040], [.0005, .0022, .0048]))
+
+
+def strate_plaque(p):
+    """Les couches : chacune recouvre la précédente et s'arrête en cassure. Une rainure à chaque marche laisse voir l'ambre."""
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    e, d = strate_terrasse(x, z), strate_silhouette(x, z)
+    rendu = np.full(x.shape, 9.)
+    for k, (debut, demi) in enumerate(MARCHES):
+        ici = np.abs(y) - demi + .0011 * np.sin(z * 71 + k * 5) * np.sin(x * 53 + z * 19)
+        rendu = np.minimum(rendu, np.maximum(ici, debut + .0045 - e))
+        if k:  # la couche d'en dessous s'arrête un peu avant : la rainure
+            rendu = np.where((e > debut) & (e < debut + .0045), np.maximum(rendu, np.abs(y) - MARCHES[k - 1][1] + .0050), rendu)
+    return np.maximum(rendu, d + .0015)
 
 
 def strate_coeur(p):
+    """L'ambre entre les couches : il n'affleure que dans les rainures."""
     x, y, z = p[..., 0], p[..., 1], p[..., 2]
-    return np.maximum(np.maximum(disque(x, z, -.06, .77, .315), np.abs(y) - .0035), np.maximum(-x, np.abs(z - .77) - .22))
+    e, rendu = strate_terrasse(x, z), np.full(x.shape, 9.)
+    for k in range(1, len(MARCHES)):
+        debut, demi = MARCHES[k][0], MARCHES[k - 1][1]
+        rendu = np.minimum(rendu, np.maximum(np.abs(e - debut - .0022) - .0034, np.abs(y) - demi - .0006))
+    return np.maximum(rendu, strate_silhouette(x, z) + .004)
 
 
 def strate_manche(p):
@@ -525,7 +552,7 @@ def arme(*pieces):
 ARMES = {
     "epee": lambda: arme((suture_lame, (-.13, -.014, .07), (.08, .014, 1.19), .0032, "lame"), (suture_coeur, (-.08, -.01, .18), (.04, .01, 1.05), .002, "coeur"),
                          (suture_garde, (-.08, -.03, -.20), (.13, .03, .19), .0036, "laiton"), (suture_poignee, (-.03, -.03, -.17), (.03, .03, .10), .003, "cuir")),
-    "hache": lambda: arme((strate_lame, (-.06, -.032, .40), (.36, .032, 1.14), .0036, "plaque"), (strate_coeur, (-.02, -.008, .52), (.28, .008, 1.02), .003, "coeur"),
+    "hache": lambda: arme((strate_plaque, (-.05, -.027, .38), (.35, .027, 1.13), .0021, "plaque"), (strate_lame, (.05, -.007, .38), (.35, .007, 1.13), .0017, "lame"), (strate_coeur, (-.05, -.022, .38), (.35, .022, 1.13), .0019, "coeur"),
                           (strate_manche, (-.05, -.03, -.66), (.05, .03, 1.04), .005, "bois"), (strate_ferrures, (-.16, -.05, -.65), (.05, .05, 1.04), .0045, "laiton"), (strate_cuir, (-.05, -.03, -.56), (.05, .03, .12), .0036, "cuir")),
     "baton": lambda: arme((echo_hampe, (-.16, -.16, -.79), (.16, .16, 1.09), .0050, "bois"), (echo_noyau, (-.09, -.09, .80), (.09, .09, .99), .0036, "coeur"), (echo_bagues, (-.05, -.05, -.77), (.05, .05, .69), .0042, "laiton")),
     "cloche": lambda: arme((noms_cloche, (-.15, -.15, .05), (.15, .15, .32), .0033, "laiton"), (noms_poignee, (-.03, -.03, -.09), (.03, .03, .07), .003, "bois"),
@@ -583,6 +610,92 @@ def eclats(nombre=40, graine=5):
     return {"p": p, "n": n, "uv": uv, "t": list(range(len(p) // 3)), "par": par * 3}
 
 
+def contour(r, n, demi_x, demi_y, creux=.80):
+    """Un bord de pierre cassée, vu de dessus : n points autour du centre, aucun angle droit."""
+    a = (np.arange(n) + r.uniform(-.30, .30, n)) / n * 2 * np.pi + r.uniform(0, 1)
+    return np.stack([np.cos(a) * demi_x, np.sin(a) * demi_y], 1) * r.uniform(creux, 1.08, n)[:, None]
+
+
+def feuille(bas, haut, z0, z1, pente=(0, 0)):
+    """Un feuillet de pierre : deux contours l'un sur l'autre, un dessus, un dessous, des flancs."""
+    n = len(bas)
+    b, h = [(x, y, z0) for x, y in bas], [(x, y, z1 + x * pente[0] + y * pente[1]) for x, y in haut]
+    tri = [(h[0], h[i], h[i + 1]) for i in range(1, n - 1)] + [(b[0], b[i + 1], b[i]) for i in range(1, n - 1)]
+    for i in range(n):
+        j = (i + 1) % n
+        tri += [(b[i], b[j], h[j]), (b[i], h[j], h[i])]
+    return tri
+
+
+def assembler(blocs):
+    """Des blocs du même nombre de triangles, à la suite : l'aperçu et Unreal n'en dessinent que les premiers voulus."""
+    par, p, n, uv = max(map(len, blocs)), [], [], []
+    for k, tri in enumerate(blocs):
+        for i in range(par):
+            q = np.array(tri[i], float) if i < len(tri) else np.zeros((3, 3))
+            m = np.cross(q[1] - q[0], q[2] - q[0])
+            m = m / (np.linalg.norm(m) or 1)
+            for s in q:
+                p += [round(float(x), 4) for x in s]
+                n += [round(float(x), 3) for x in m]
+                uv += [0, 0, k, 0]
+    return {"p": p, "n": n, "uv": uv, "t": list(range(len(p) // 3)), "par": par * 3}
+
+
+def piles(nombre=24, graine=17, etages=7):
+    """Colonnes de pierre feuilletée, de -.5 à .5 en hauteur : des étages décalés, épais ou minces, sommet brisé en biais."""
+    r, blocs = np.random.default_rng(graine), []
+    for _ in range(nombre):
+        socle, tri = contour(r, 7, 1, r.uniform(.62, .92)), []
+        ep = r.uniform(.45, 1.5, etages)
+        z = np.concatenate([[0], np.cumsum(ep / ep.sum())]) - .5
+        biais = r.uniform(-.16, .16, 2)
+        for e in range(etages):
+            tete = max(e - etages + 3, 0)  # les deux derniers étages se rétrécissent : la cassure
+            c = socle * r.uniform(.84, 1.10) * (1 - .17 * tete) * r.uniform(.94, 1.06, 7)[:, None] + r.normal(0, .045 + .05 * tete, 2)
+            tri += feuille(c, c * r.uniform(.94, 1.0), z[e], z[e + 1] - .004, biais * (.25 + .5 * tete) if e == etages - 1 else (0, 0))
+        blocs.append(tri)
+    return assembler(blocs)
+
+
+def schistes(nombre=24, graine=31):
+    """Lames d'ardoise dressées, de -.5 à .5 en hauteur : quatre feuilles serrées le long de X, hautes et basses, brisées en pointe."""
+    r, blocs = np.random.default_rng(graine), []
+    for _ in range(nombre):
+        tri, pointe = [], r.uniform(-.30, .30)
+        ep = r.uniform(.6, 1.6, 4)
+        x = np.concatenate([[0], np.cumsum(ep / ep.sum())]) - .5
+        hauts = np.sort(r.uniform(.42, .92, 4))[[0, 2, 3, 1] if r.random() < .5 else [1, 3, 2, 0]]
+        hauts *= 1 / hauts.max()
+        for e, h in enumerate(hauts):
+            l, cime = r.uniform(.36, .50) * (.70 + .30 * h), pointe + r.uniform(-.16, .16)
+            c = np.array([(-l, 0), (l * r.uniform(.8, 1), 0), (l * r.uniform(.9, 1.1), r.uniform(.25, .45)), (l * r.uniform(.6, .95), r.uniform(.55, .74)), (cime + r.uniform(.05, .16), r.uniform(.80, .92)),
+                          (cime, 1), (cime - r.uniform(.06, .14), r.uniform(.84, .95)), (-l * r.uniform(.45, .85), r.uniform(.60, .80)), (-l * r.uniform(.9, 1.1), r.uniform(.28, .50))])
+            c = np.stack([c[:, 0], c[:, 1] * h - .5], 1)
+            milieu = np.array([0, h * .45 - .5])
+            for a, b, z0, z1 in ((c, milieu + (c - milieu) * .95, x[e] + .008, x[e + 1] - .008),):  # un biseau : l'arête prend la lumière
+                bas, haut = [(z0, *q) for q in a], [(z1, *q) for q in b]
+                for i in range(len(c)):
+                    j = (i + 1) % len(c)
+                    tri += [((z1, *milieu), haut[i], haut[j]), ((z0, *milieu), bas[j], bas[i]), (bas[i], bas[j], haut[j]), (bas[i], haut[j], haut[i])]
+        blocs.append(tri)
+    return assembler(blocs)
+
+
+def feuillets(nombre=32, graine=23):
+    """Plaques minces faites de quatre feuillets décalés, au bord déchiqueté : des écailles qui se lèvent derrière la hache."""
+    r, blocs = np.random.default_rng(graine), []
+    for _ in range(nombre):
+        socle, tri = contour(r, 9, 1, r.uniform(.44, .74), .64), []
+        ep, recul = r.uniform(.035, .085, 4), r.uniform(.07, .19)
+        z = np.concatenate([[0], np.cumsum(ep)]) - ep.sum() / 2
+        for e in range(4):
+            c = (socle * (1 - .10 * e) + np.array([-recul * e, r.normal(0, .06)])) * r.uniform(.90, 1.08, 9)[:, None]
+            tri += feuille(c, c * r.uniform(.90, .98), z[e], z[e + 1] - .006)
+        blocs.append(tri)
+    return assembler(blocs)
+
+
 def cristaux(nombre=24, graine=9):
     """Aiguilles à six pans, pointues d'un seul côté : elles poussent du sol pour le givre."""
     r = np.random.default_rng(graine)
@@ -609,7 +722,7 @@ def cristaux(nombre=24, graine=9):
 
 
 def main(sortie):
-    rendu = {"os": OS, "repos": REPOS, "armes": SQUELETTE["armes"], "matieres": MATIERES, "eclats": eclats(), "cristaux": cristaux(), "mannequin": mannequin()}
+    rendu = {"os": OS, "repos": REPOS, "armes": SQUELETTE["armes"], "matieres": MATIERES, "eclats": eclats(), "cristaux": cristaux(), "piles": piles(), "schistes": schistes(), "feuillets": feuillets(), "mannequin": mannequin()}
     for nom, faire in ARMES.items():
         rendu[nom] = faire()
     for nom, g, h, l, e in (("pierre", 3, 3.4, .62, .22), ("pierre2", 11, 2.3, .85, .30)):

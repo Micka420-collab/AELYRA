@@ -10,10 +10,13 @@ from secrets import token_bytes
 from ..combat.dice import Dice
 from ..combat.reference import Reference
 from .bank import Bank
+from .barter import Barter
 from .belt import Belt
 from .cities import Cities
 from .expedition import Expeditions
+from .falls import Falls
 from .feast import Feast
+from .flares import Flares
 from .guild import Guilds
 from .herd import Herd
 from .housing import Estates
@@ -51,11 +54,19 @@ COMMANDS = {
     "truce.damage": ("truces", "set_damage", "sb"), "meal.eat": ("kitchen", "eat", "s"),
     "belt.pick": ("belt", "pick", "so"), "belt.use": ("belt", "use", "s"), "belt.arrive": ("belt", "arrive", ""),
     "market.sell_item": ("market", "sell_item", "sii"), "market.sell_animal": ("market", "sell_animal", "si"), "market.cancel": ("market", "cancel", "s"),
-    "market.buy": ("market", "buy", "si/i"), "market.buyback": ("market", "buyback", "si"),
+    "market.buy": ("market", "buy", "si/i"), "market.buyback": ("market", "buyback", "si/n"),
+    "market.shop": ("market", "shop", "si/n"),
+    "barter.invite": ("barter", "invite", "s"), "barter.accept": ("barter", "accept", "s"), "barter.offer": ("barter", "offer", "li"),
+    "barter.agree": ("barter", "agree", "i"), "barter.leave": ("barter", "leave", ""),
+    "barter.refuse": ("barter", "refuse", "s"), "barter.withdraw": ("barter", "withdraw", ""),
+    "barter.post": ("barter", "post", "sisi"), "barter.take": ("barter", "take", "s/i"), "barter.cancel": ("barter", "cancel", "s"),
     "craft.make": ("workshop", "craft", "si"), "animal.dress": ("herd", "dress", "ss"), "animal.undress": ("herd", "undress", "s"),
-    "dungeon.ready": ("expeditions", "ready", "s"), "dungeon.enter": ("expeditions", "enter", "sb"), "dungeon.leave": ("expeditions", "leave", ""),
+    "dungeon.ready": ("expeditions", "ready", "s/s"), "dungeon.unready": ("expeditions", "unready", ""), "dungeon.enter": ("expeditions", "enter", "sb/s"), "dungeon.leave": ("expeditions", "leave", ""),
+    "fall.reach": ("falls", "reach", "s"), "fall.untie": ("falls", "untie", "s"),
+    "flare.fire": ("flares", "fire", "ss"), "flare.welcome": ("flares", "welcome", "s"), "flare.douse": ("flares", "douse", ""),
+    "flare.answer": ("flares", "answer", "s"), "flare.hush": ("flares", "hush", ""), "flare.come": ("flares", "come", ""),
     "tide.reach": ("tides", "reach", "s"), "tide.gather": ("tides", "gather", ""), "tide.row": ("tides", "row", ""), "tide.haul": ("tides", "haul", ""),
-    "works.give": ("works", "give", "si"), "gear.repair": ("hunt", "repair", ""), "market.shop": ("market", "shop", "si"),
+    "works.give": ("works", "give", "si"), "gear.repair": ("hunt", "repair", ""),
     "feast.fit": ("feast", "fit", "s"), "feast.light": ("feast", "light", "i"),
     "trail.claim": ("trails", "claim", "s"),
     "voice.set": ("voice", "set_voice", "bb"), "voice.mute": ("voice", "set_mute", "sb"), "voice.block": ("voice", "set_block", "sb"),
@@ -98,6 +109,10 @@ class Game:
         self.truces.moved = self._crossed
         self.hunt = self.expeditions.hunt = Hunt(self.world, self.expeditions.ledger)
         self.missions = Missions(self.world, self.hunt)
+        self.falls = self.expeditions.falls = Falls(self.world, self.truces, self.belt)
+        self.falls.kept = {i for c in ref.classes for i in ref.starter_gear(c).values()}
+        self.falls.wear, self.falls.room = self.hunt.fell, self.expeditions.room
+        self.flares = self.expeditions.flares = Flares(self.world, self.truces, self.expeditions, self.belt)
         self.market.welcome = self.hunt.welcome
         self.tides = Tides(self.world, self.truces, secret)
         self.wardrobe = Wardrobe(self.world, self.herd)
@@ -105,17 +120,39 @@ class Game:
         self.voice = Voice(self.world, self.truces)
         self.bank = Bank(self.world, self.guilds, self.cities)
         self.market.bank, self.bank.market = self.bank, self.market
+        self.barter = self.bank.barter = Barter(self.world, self.cities, self.market)
+        self.expeditions.entering = self.barter.crossed
+        self.falls.worth = self.barter.worth
+        self.falls.gift = lambda a, b, worth: self.barter._gift(a, b, worth, 0)
         # Un seul branchement donne le compte d'un personnage : celui des pistes. Tout ce qui se limite par personne passe par lui.
         account = lambda who: self.trails.account(who)
-        for part in (self.tides, self.works, self.voice):
+        for part in (self.tides, self.works, self.voice, self.flares):
             part.account = account
-        self.bank.account_of = account
+        self.bank.account_of = self.expeditions.firsts.account = account
+        self.expeditions.firsts.guild_of = self.guilds.of.get
         self.tides.busy = self.cities.busy = lambda who: who in self.expeditions.inside
-        self.bank.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
+        self.bank.blocked = self.barter.blocked = self.flares.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
 
     def _crossed(self, who, zone_id):
         self.expeditions.moved(who, zone_id)
         self.belt.crossed(who, zone_id)
+        self.barter.crossed(who)
+        self.falls.stirred(who)
+        self.flares.crossed(who, zone_id)
+
+    def absent(self, who):
+        """Déconnexion. Rend les heures pendant lesquelles le personnage doit rester dans le monde."""
+        self.barter.crossed(who)
+        self.falls.stirred(who)
+        self.flares.gone(who)
+        return self.falls.lingers(who)
+
+    def hourly(self):
+        """Tout ce que le serveur range chaque heure, ou plus souvent."""
+        self.expeditions.firsts.dry()
+        self.barter.sweep()
+        self.falls.sweep()
+        self.flares.sweep()
 
     def prepare(self, who, stats):
         """Statistiques de Reference.character avec le repas et la garde du moment. À appeler une fois, à l'entrée du combat."""

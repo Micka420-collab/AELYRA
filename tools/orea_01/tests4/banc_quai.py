@@ -1,6 +1,7 @@
 """Banc du quai : une fausse carte L_Quai, un vrai service local et le vrai code du jeu, image par image."""
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -66,6 +67,20 @@ def carte():
     return m
 
 
+def poser_sons(test,sauf=()):
+    """Pose dans le projet simulé un fichier par son et par atténuation, le temps d'un essai."""
+    import orea_sons
+    dossier=tempfile.TemporaryDirectory()
+    test.addCleanup(dossier.cleanup)
+    test.addCleanup(setattr,u,'CONTENU',u.CONTENU)
+    u.CONTENU=dossier.name
+    audio=Path(dossier.name)/orea_sons.RACINE.removeprefix('/Game/')
+    audio.mkdir(parents=True)
+    noms={orea_sons.asset(k,i) for k,n in orea_sons.BANQUE.items() for i in range(n)}
+    for nom in noms|{orea_sons.attenuation(k) for k in orea_sons.BANQUE}:
+        if not nom.startswith(tuple(sauf)):(audio/(nom+'.uasset')).touch()
+
+
 # Processus qui prennent la place du service : l'un se tait, l'autre meurt en recevant la commande.
 MUET='import time;time.sleep(60)'
 MORT='import sys;sys.stdin.readline()'
@@ -77,7 +92,8 @@ class Banc(unittest.TestCase):
     DELAI=.6     # d'un service en panne simulée ; le vrai garde de la marge sur une machine chargée
 
     def setUp(self):
-        for liste in (u.journal,u.VUE.poses,u.SONS,u.AFFICHES):liste.clear()
+        for liste in (u.journal,u.VUE.poses,u.SONS,u.BREFS,u.TRACES,u.AFFICHES):liste.clear()
+        u.SOL=None
         u.ABSENTS.clear()
         u.PLANCHES=orea_hud.pilotes() if self.planches else {}
         u.EN_JEU=True

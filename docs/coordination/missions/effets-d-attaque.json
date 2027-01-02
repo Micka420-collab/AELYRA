@@ -1,0 +1,32 @@
+{
+  "mission": "Les effets, les gestes et les sons d'attaque",
+  "priorite": 3,
+  "responsable": "Créer les effets et animations d'attaque",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Effets d'attaque"
+    }
+  ],
+  "limites": [
+    "Jamais vus dans Unreal, ni mesurés sur une vraie carte graphique.",
+    "Trois techniques d'épée sur huit ont leurs effets ; les autres armes n'ont que leurs gestes.",
+    "Les sons ont été mesurés, jamais écoutés par une personne."
+  ],
+  "branche": "claude/project-thread-igtw1k",
+  "annonce": [
+    "Quatre techniques de hache et seize sons."
+  ],
+  "suite": [
+    "Faire relire la PR 45.",
+    "Passer l'épée au vermillon et au photoréalisme, puis écrire la couche Unreal."
+  ],
+  "dossiers": [
+    "native/vfx",
+    "tools/vfx",
+    "tests/vfx",
+    "design/vfx",
+    "docs/production/EFFETS.md"
+  ]
+}
