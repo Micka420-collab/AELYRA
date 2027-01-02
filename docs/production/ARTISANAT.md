@@ -1,6 +1,6 @@
 # Artisanat, trempe des armes et commerce dans les villes
 
-Règles écrites et essayées en Python. La fabrication, le démontage, la trempe et l'ouvrage soigné sont aussi dans le moteur du jeu en C++, qui rend les mêmes réponses. **Aucun écran du jeu ne les montre encore, et rien n'a été essayé dans Unreal ni sur le serveur en ligne.** Aucun chiffre ne vient de vraies personnes : ce sont des joueurs artificiels. Une version se joue dans un navigateur, avec les mêmes règles ; la chasse, le port et les autres joueurs y sont inventés.
+Règles écrites et essayées en Python. La fabrication, le démontage, la trempe et l'ouvrage soigné sont aussi dans le moteur du jeu en C++, qui rend les mêmes réponses. L'écran « Atelier » montre tout cela, et se joue dans la page d'essai des écrans. **Cet écran n'a pas encore été ouvert dans Unreal, et rien n'a été essayé sur le serveur en ligne.** Aucun chiffre ne vient de vraies personnes : ce sont des joueurs artificiels. Une version se joue dans un navigateur, avec les mêmes règles ; la chasse, le port et les autres joueurs y sont inventés.
 
 ## Ce qui existait, ce qui s'ajoute
 
@@ -216,6 +216,17 @@ Rien n'est sauvegardé d'un lancement du serveur à l'autre, comme décidé pour
 - **Ce que la zone ne sait pas encore** ne rend jamais l'atelier moins cher : elle n'a ni groupes, ni estime, ni meubles. On y paie donc la trempe plein tarif, et son propre établi n'y donne pas son geste de plus.
 
 Le premier lieu du jeu a un établi au refuge, et Faufiline sur le quai, de l'autre côté de la porte.
+
+## L'écran
+
+L'écran « Atelier » a quatre onglets : fabriquer, ouvrage soigné, tremper, procédés. Il annonce tout avant le clic : le prix, ce qui manque et où le trouver, ce que le prochain geste peut encore donner, ce qu'une trempe changera. Un refus porte les mêmes mots qu'au serveur, parce que l'écran lit le même livre de règles (`native/zone/craft.cpp`).
+
+- On y arrive depuis le sac et depuis le marché, sur la bonne recette ou sur ce que l'on fabrique avec une matière. De là, une matière brute ouvre le marché, recherche déjà faite.
+- Une pièce qui vient d'être posée dit ce qui a manqué pour le rang d'après.
+- Les procédés perdus ont leur carnet : les essais passés, et les matières que l'on veut écarter.
+- Il se joue au clavier seul, à la manette, à la souris et au doigt, jusqu'au plus grand texte.
+
+Comment il est fait et comment l'essayer : [INTERFACES.md](INTERFACES.md), « Atelier ». Dans Unreal, il lui reste à recevoir l'état du joueur et à s'ouvrir devant un établi.
 
 ## Où changer chaque réglage
 

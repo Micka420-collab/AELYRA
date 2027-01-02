@@ -15,26 +15,46 @@
       "controle": "Zone validation"
     },
     {
+      "controle": "Interface validation"
+    },
+    {
       "page": "docs/production/ARTISANAT.md",
       "dit": "compare chaque réponse, chaque refus et l'état complet après chaque pas"
+    },
+    {
+      "page": "docs/production/INTERFACES.md",
+      "dit": "joue les mêmes demandes au serveur de référence et à la page d'essai"
     }
   ],
   "limites": [
-    "Dans le moteur C++ du jeu, on fabrique, on démonte, on trempe et on soigne un ouvrage ; personne ne l'a encore compilé ni essayé dans Unreal, et aucun écran du jeu ne le montre.",
+    "L'écran « Atelier » se joue dans la page d'essai des écrans, qui n'est pas le jeu : il n'a encore été ni compilé ni ouvert dans Unreal.",
     "Dans ce moteur, le ramassage n'existe pas encore : les matières n'y viennent que du butin, et les commandes, les comptoirs et les procédés perdus n'y sont pas.",
     "À deux, un équipement trempé à fond fait passer la réussite des donjons de 75 à 93 %.",
     "La trempe et l'arbre de compétences n'ont pas encore été mesurés ensemble.",
     "Équilibre et économie mesurés avec des joueurs artificiels, jamais avec de vraies personnes.",
     "Un objet fabriqué ne porte pas le nom de son auteur."
   ],
+  "annonce": [
+    "Dans Unreal 5.9, l'essai « Aelyra.Atelier » du plugin réussit : fabriquer, démonter, tremper, soigner un ouvrage. Son journal arrive avec la pull request 81."
+  ],
   "suite": [
-    "Écrire l'écran « Atelier » du jeu, avec la mission des écrans, puis compiler et essayer l'établi dans Unreal.",
-    "Mesurer la trempe avec l'arbre de compétences, une fois la PR 62 dans main."
+    "Donner à l'écran « Atelier » l'état du joueur dans Unreal, et l'ouvrir devant un établi.",
+    "Mesurer la trempe avec l'arbre de compétences, une fois la PR 62 dans main.",
+    "Écrire l'écran des comptoirs, des commandes et des enseignes."
   ],
   "dossiers": [
     "design/data/crafts.json",
+    "design/interface/Atelier.json",
     "docs/production/ARTISANAT.md",
     "native/combat/temper.h",
+    "native/interface/crafts.cpp",
+    "native/interface/crafts.h",
+    "native/interface/preview/essais/atelier.js",
+    "native/interface/preview/etabli.js",
+    "native/interface/tests/workbench.cpp",
+    "native/interface/workbench.cpp",
+    "native/interface/workbench.h",
+    "native/interface/workbench_draw.cpp",
     "native/zone/craft.cpp",
     "native/zone/craft.h",
     "native/zone/craft_test.cpp",
@@ -43,6 +63,8 @@
     "tests/estate/test_crafts.py",
     "tests/estate/test_etabli.py",
     "tests/estate/test_holders.py",
+    "tests/interface/test_atelier.py",
+    "tests/interface/test_coutures.py",
     "tests/shop/test_craft.py",
     "tests/zone/ateliers.json",
     "tests/zone/test_ateliers.py",
@@ -57,6 +79,10 @@
     "tools/estate/orders.py",
     "tools/estate/signs.py",
     "tools/estate/stalls.py",
+    "tools/interface/art/atelier.py",
+    "tools/interface/art/coutures.py",
+    "tools/interface/ecrans/atelier.py",
+    "tools/interface/essais/atelier.py",
     "tools/zone/ateliers.py"
   ]
 }
